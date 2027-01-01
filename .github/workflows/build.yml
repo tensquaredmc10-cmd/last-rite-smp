@@ -30,14 +30,17 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri >/dev/null
           D=build/playfinished
+          # a file named tools/film.txt records the trailer instead of running the checks
+          [ -f tools/film.txt ] && export LASTRITE_FILM=1 && sudo apt-get install -y -q ffmpeg >/dev/null
           for attempt in 1 2; do
             rm -rf $D; mkdir -p $D
-            timeout 1200 ./gradlew playFinishedJar > out/client.log 2>&1 || true
+            timeout 2700 ./gradlew playFinishedJar > out/client.log 2>&1 || true
             [ -f $D/result.txt ] && break
             echo "attempt $attempt did not finish"
           done
           cp $D/result.txt out/ 2>/dev/null || true
           cp $D/screenshots/*.png out/ 2>/dev/null || true
+          if [ -d $D/film ]; then cp $D/film/cuts.txt out/; ffmpeg -v error -framerate 40 -i $D/film/f%05d.png -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p out/film.mp4; fi
           grep -q "RESULT=OK" out/result.txt
       - uses: actions/upload-artifact@v4
         if: always()

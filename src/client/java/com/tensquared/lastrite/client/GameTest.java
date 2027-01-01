@@ -41,14 +41,14 @@ public final class GameTest implements FabricClientGameTest {
 
     private <T> T on(Function<ServerPlayer, T> f) { return s.computeOnServer(v -> f.apply(v.getPlayerList().getPlayers().getFirst())); }
 
-    private void run(java.util.function.Consumer<ServerPlayer> f) { on(p -> { f.accept(p); return 0; }); }
+    void run(java.util.function.Consumer<ServerPlayer> f) { on(p -> { f.accept(p); return 0; }); }
 
-    private void cmd(String c) { s.runCommand(c); }
+    void cmd(String c) { s.runCommand(c); }
 
-    private boolean use(Ability a) { return on(p -> Abilities.use(p, a)); }
+    boolean use(Ability a) { return on(p -> Abilities.use(p, a)); }
 
     /** Clean arena, player in the middle looking south, holding one weapon. */
-    private void arena(MythicType t) {
+    void arena(MythicType t) {
         cmd("kill @e[type=!player]");
         cmd("effect clear @a");
         for (int y = -60; y < -36; y += 12) cmd("fill -24 " + y + " -24 24 " + (y + 11) + " 24 air");
@@ -60,7 +60,7 @@ public final class GameTest implements FabricClientGameTest {
         ctx.waitTicks(12);
     }
 
-    private <T extends LivingEntity> UUID mob(EntityType<T> type, double x, double y, double z, double hp, boolean still) {
+    <T extends LivingEntity> UUID mob(EntityType<T> type, double x, double y, double z, double hp, boolean still) {
         return on(p -> {
             T m = type.create(p.level(), EntitySpawnReason.COMMAND);
             m.snapTo(x, y, z, 180, 0);
@@ -96,6 +96,7 @@ public final class GameTest implements FabricClientGameTest {
             s = sp.getServer();
             sp.getClientWorld().waitForChunksRender();
             cmd("gamemode survival @p"); cmd("time set noon"); cmd("gamerule send_command_feedback false"); cmd("gamerule show_advancement_messages false"); cmd("gamerule advance_time false"); cmd("gamerule spawn_mobs false"); cmd("gamerule natural_health_regeneration false"); cmd("lastrite testmode true");
+            if (System.getenv("LASTRITE_FILM") != null) { section("film", () -> new Film(this, ctx).record()); flush(failed == 0 ? "OK" : failed + " FAILED"); return; }
             section("models", this::models);
             section("effects", this::effects);
             section("ownership", this::ownership);
