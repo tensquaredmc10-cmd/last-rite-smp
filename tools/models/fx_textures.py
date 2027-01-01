@@ -31,11 +31,11 @@ d = noise(64, [(4, 10), (9, 20)], 5); band = .55 + .45 * np.sin(V * math.pi * 9 
 save('disk', ramp(k, ['000000', '1a0630', '3f1078', '7a2ad0', 'b66cff', 'e6c4ff', 'ffffff']))
 c = noise(64, [(4, 5), (8, 10), (16, 20)], 6); save('cloud', ramp(c, ['14161f', '20242f', '303747', '48536a', '6a7a96']), step(np.clip((c - .25) * 1.9, 0, 1), 5) * .9)
 # solid things
-r = noise(32, [(5, 5), (11, 11)], 8) * .7 + rng.random((32, 32)) * .3; save('rock', ramp(r, ['24211f', '35302d', '4a4440', '625a54', '7d746c']))
+r = noise(32, [(5, 5), (11, 11)], 8) * .7 + rng.random((32, 32)) * .3; save('rock', ramp(r, ['4e4740', '665d54', '82776c', '9e9286', 'bdb1a3']))
 p = noise(32, [(4, 4), (9, 9)], 9) * .5 + .25; y, x = np.mgrid[0:32, 0:32]; p[(x < 2) | (y < 2)] = .95; p[(x > 29) | (y > 29)] = .05; p[((x == 5) | (x == 26)) & ((y == 5) | (y == 26))] = .99
 P = ramp(p, ['2c1214', '4a2226', '6e3a3c', '97605c', 'c99a8c', 'ffe2cc']); P[(abs(x - 16) + abs(y - 16) < 7) & (abs(x - 16) + abs(y - 16) > 4)] = [255, 70, 60]; save('plate', P)
 def rock_planet():
-    h = noise(64, [(4, 4), (9, 9), (19, 19)], 10); col = ramp(h, ['161a1c', '20272a', '2c3637', '3c4946', '52605a', '6c7a6e']); q = noise(64, [(5, 5), (11, 11)], 11); crack = np.abs(q - .5); glow = np.zeros((64, 64))
+    h = noise(64, [(4, 4), (9, 9), (19, 19)], 10); col = ramp(h, ['343b3c', '465152', '5a6866', '72827a', '8d9c8e', 'acb8a4']); q = noise(64, [(5, 5), (11, 11)], 11); crack = np.abs(q - .5); glow = np.zeros((64, 64))
     for t, g in ((.050, .35), (.030, .7), (.014, 1)): glow[crack < t] = g
     for _ in range(9):  # craters
         cx, cy, rad = rng.integers(6, 58), rng.integers(6, 58), rng.integers(3, 7); dd = np.hypot(x2 - cx, y2 - cy); col[(dd < rad)] = (col[dd < rad] * .6).astype(int); col[(dd >= rad) & (dd < rad + 1)] = [122, 138, 120]

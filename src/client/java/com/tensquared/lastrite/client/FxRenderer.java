@@ -45,13 +45,13 @@ public final class FxRenderer extends EntityRenderer<FxEntity, FxRenderer.State>
     private static RenderType type(String tex, Ink ink) {
         return TYPES.computeIfAbsent(tex + ink, k -> {
             var id = LastRite.id("textures/fx/" + tex + ".png");
-            return switch (ink) { case LIGHT -> RenderTypes.energySwirl(id, 0, 0); case SEE_THROUGH -> RenderTypes.entityTranslucentEmissive(id); case SOLID -> RenderTypes.entityCutoutNoCull(id); };
+            return switch (ink) { case LIGHT -> Glow.type(id); case SEE_THROUGH -> RenderTypes.entityTranslucentEmissive(id); case SOLID -> RenderTypes.entityCutoutNoCull(id); };
         });
     }
 
-    static void light(SubmitNodeCollector o, PoseStack p, String tex, Consumer<Mesh> m) { o.submitCustomGeometry(p, type(tex, Ink.LIGHT), (q, v) -> m.accept(new Mesh(v, q, true))); }
+    static void light(SubmitNodeCollector o, PoseStack p, String tex, Consumer<Mesh> m) { o.order(2).submitCustomGeometry(p, type(tex, Ink.LIGHT), (q, v) -> m.accept(new Mesh(v, q, true))); }
 
-    static void sheer(SubmitNodeCollector o, PoseStack p, String tex, Consumer<Mesh> m) { o.submitCustomGeometry(p, type(tex, Ink.SEE_THROUGH), (q, v) -> m.accept(new Mesh(v, q, false))); }
+    static void sheer(SubmitNodeCollector o, PoseStack p, String tex, Consumer<Mesh> m) { o.order(1).submitCustomGeometry(p, type(tex, Ink.SEE_THROUGH), (q, v) -> m.accept(new Mesh(v, q, false))); }
 
     static void solid(SubmitNodeCollector o, PoseStack p, String tex, Consumer<Mesh> m) { o.submitCustomGeometry(p, type(tex, Ink.SOLID), (q, v) -> m.accept(new Mesh(v, q, false))); }
 
@@ -121,16 +121,20 @@ public final class FxRenderer extends EntityRenderer<FxEntity, FxRenderer.State>
     // ---- Breeze Blade ----
 
     private static void dash(State s, PoseStack p, SubmitNodeCollector o, float f) {
-        float len = s.end.length(), head = out(f * 1.7f), tail = out(f * 1.7f - .55f), a = 1 - f * f;
+        float L = s.end.length(), head = out(f * 1.8f), a = 1 - f * f;
         p.pushPose(); p.translate(0, .95, 0); face(p, s.end);
+        // a cone of torn air behind the player, a spear of wind in front, and streaks along the way
         sheer(o, p, "wind", m -> {
-            for (int k = 0; k < 4; k++) { double st = k * Math.PI / 2; m.ribbon(g -> helix(tail + (head - tail) * g, len, 1.1, st, .95), g -> { Vector3f h = helix(tail + (head - tail) * g, len, 1.1, st, 1); return v(h.x * .34, h.y * .34, 0); }, 18, 1.5f, -f * 3, (u, w) -> fade(0xE8F8FF, a * bump(u) * .95f)); }
-            m.spin(1, 20, g -> v(.35 + 1.5 * out(f * 1.4f) + g * .8, 0, 0), 2, f * 2, 0, 1, (u, w) -> 0);
+            for (int k = 0; k < 3; k++) { float kk = k; m.tube(g -> v(0, 0, L * head - g * (L * .95 + kk)), 14, 14, g -> (.12 + Math.sqrt(g) * (.85 + kk * .42)) * (1 + f * .6), 2, f * (3 + kk), (u, w) -> fade(mix(0xFFFFFF, 0xA9DDF7, w), a * (1 - w) * (.95f - kk * .2f))); }
         });
-        for (int k = 0; k < 2; k++) {
-            float q = Math.clamp(f * 1.6f - k * .2f, 0f, 1f); int kk = k;
-            p.pushPose(); p.translate(0, 0, len * (.1 + .45 * kk)); p.mulPose(Axis.XP.rotationDegrees(90));
-            light(o, p, "energy", m -> m.disk(out(q) * 1.5f, out(q) * 1.5f + .55f, 28, 0, 3, q, fade(0xBFE9FF, 1 - q), fade(0x6FC4F0, 0)));
+        light(o, p, "energy", m -> {
+            m.tube(g -> v(0, 0, L * head + .5 - g * L * .8), 12, 8, g -> .05 + g * .32, 2, f * 5, (u, w) -> fade(0x8FD8FF, a * (1 - w)));
+            Random r = new Random(s.seed); for (int i = 0; i < 12; i++) { double q = r.nextDouble() * 6.28, d = .5 + r.nextDouble() * 1.1; float z = r.nextFloat() * L, l = 1.2f + r.nextFloat() * 2; m.tube(g -> v(Math.cos(q) * d, Math.sin(q) * d, z + l * g - l + head * 1.5), 2, 3, g -> .035 * Math.sin(Math.min(1, g + .02) * Math.PI), 1, 0, (u, w) -> fade(0xE8F8FF, a)); }
+        });
+        for (int k = 0; k < 3; k++) {
+            float q = Math.clamp(f * 1.8f - k * .22f, 0f, 1f); int kk = k; if (q <= 0) continue;
+            p.pushPose(); p.translate(0, 0, L * (.08 + .34 * kk)); p.mulPose(Axis.XP.rotationDegrees(90));
+            light(o, p, "energy", m -> { float e = (.5f + out(q) * 1.5f) * (1 - kk * .2f); m.disk(e, e + .4f, 32, 0, 3, q + kk, fade(0xD8F4FF, 1 - q), fade(0x6FC4F0, 0)); });
             p.popPose();
         }
         p.popPose();
@@ -159,7 +163,7 @@ public final class FxRenderer extends EntityRenderer<FxEntity, FxRenderer.State>
             Random r = new Random(s.seed);
             for (int i = 0; i < 26; i++) {
                 float h = (r.nextFloat() + t * .012f * (.5f + r.nextFloat())) % 1, rad = .9f + (float) Math.pow(h, 1.4) * 5, sz = .1f + r.nextFloat() * .22f; double an = r.nextFloat() * 6.28 - t * (.32 - h * .12);
-                if (view > .5f) m.cube(v(Math.cos(an) * rad, h * H * .95 * in, Math.sin(an) * rad), sz * in * end, t * .2f + i, 0xFFFFFFFF, 0xFFC8C8C8, 0xFF909090);
+                if (view > .5f) m.cube(v(Math.cos(an) * rad, h * H * .95 * in, Math.sin(an) * rad), sz * in * end, t * .2f + i, 0xFFFFFFFF, 0xFFC8C8C8, 0xFFB0B0B0);
             }
         });
     }
@@ -209,7 +213,6 @@ public final class FxRenderer extends EntityRenderer<FxEntity, FxRenderer.State>
 
     private static void blackHole(State s, PoseStack p, SubmitNodeCollector o, float t, CameraRenderState cam) {
         float left = s.life - t, k = out(t / 12) * Math.min(1, left / 5f + .25f), R = s.size * k;
-        light(o, p, "void", m -> {});
         // arms of dust dragged in from the whole radius
         sheer(o, p, "void", m -> { for (int i = 0; i < 6; i++) { double st = i * Math.PI / 3, wob = i; m.ribbon(g -> { double r = R * 1.2 + (19 - R) * (1 - g) * (1 - g), an = st + g * 5.2 + t * .1; return v(Math.cos(an) * r, -4 * (1 - g) * (1 - g) + Math.sin(g * 9 + wob) * .25, Math.sin(an) * r); }, g -> v(0, .5 * (1 - g) + .1, 0), 40, 5, -t * .06f, (u, w) -> fade(0xFFFFFF, k * u * .8f)); } });
         light(o, p, "star", m -> m.flat(20 * k, -3.9f, 0, fade(0x4A14A0, .6f * k)));
@@ -248,7 +251,7 @@ public final class FxRenderer extends EntityRenderer<FxEntity, FxRenderer.State>
     private static void comet(State s, PoseStack p, SubmitNodeCollector o, float t, int c) {
         p.pushPose(); p.translate(0, s.height / 2, 0); face(p, s.end);
         float a = Math.min(1, t / 3) * (s.own ? .35f : 1);
-        light(o, p, "energy", m -> { for (int k = 0; k < 3; k++) { float kk = k; m.tube(g -> v(0, 0, 1.6 - g * (5 + kk * 1.5)), 12, 12, g -> (.35 + kk * .28) * Math.sqrt(Math.sin(Math.min(1, g * 1.15 + .02) * Math.PI) + .02) * 1.7, 2, t * (.12f + k * .05f), (u, w) -> fade(mix(0xFFFFFF, c, w * 1.6f), a * (1 - w) * (.9f - kk * .25f))); } });
+        light(o, p, "energy", m -> { for (int k = 0; k < 3; k++) { float kk = k; m.tube(g -> v(0, 0, 1.6 - g * (5 + kk * 1.5)), 12, 12, g -> (.35 + kk * .28) * Math.sqrt(Math.sin(Math.min(1, g * 1.15 + .02) * Math.PI) + .02) * 1.7, 2, t * (.12f + k * .05f), (u, w) -> fade(mix(0xFFFFFF, c, w * 1.6f), a * (1 - w) * (.55f - kk * .14f))); } });
         light(o, p, "white", m -> { Random r = new Random((long) (t) + s.seed); for (int i = 0; i < 5; i++) { double q = r.nextDouble() * 6.28; m.bolt(r.nextLong(), v(Math.cos(q) * .7, Math.sin(q) * .7, .8), v(Math.cos(q + 1) * 1.1, Math.sin(q + 1) * 1.1, -4), .35f, .03f, 1, fade(0xD8F0FF, a)); } });
         p.popPose();
     }
@@ -280,7 +283,7 @@ public final class FxRenderer extends EntityRenderer<FxEntity, FxRenderer.State>
             int ly = layer;
             Consumer<Mesh> w = m -> { for (int side = -1; side <= 1; side += 2) for (int k = 0; k < 7; k++) {
                 float sd = side, kk = k; double an = 1.15 - k * .3 + flap * (1 + k * .2); float len = (2.9f - k * .24f) * out(t / 10) * (ly == 0 ? 1 : .86f);
-                m.ribbon(g -> v(sd * Math.cos(an - g * .35) * len * g, Math.sin(an - g * .35) * len * g + Math.sin(t * .3 + g * 5 + kk) * .05 * g, -.25 * g - kk * .035 - g * g * .5), g -> v(0, .24 * (1 - g * g) + .02, 0), 9, 1, -t * .07f - kk * .3f, (u, x) -> fade(mix(0xFFFFFF, 0xFFB070, u), a * (1 - u * u) * (ly == 0 ? .95f : .7f)));
+                m.ribbon(g -> v(sd * Math.cos(an - g * .35) * len * g, Math.sin(an - g * .35) * len * g + Math.sin(t * .3 + g * 5 + kk) * .05 * g, -.25 * g - kk * .035 - g * g * .5), g -> v(0, .42 * (1 - g * g) + .03, 0), 10, 1, -t * .07f - kk * .3f, (u, x) -> fade(mix(0xFFFFFF, 0xFFB070, u), a * (1 - u * u) * (ly == 0 ? .95f : .7f)));
             } };
             if (layer == 0) sheer(o, p, "fire", w); else light(o, p, "fire_glow", w);
         }
@@ -302,8 +305,9 @@ public final class FxRenderer extends EntityRenderer<FxEntity, FxRenderer.State>
         light(o, p, "fire_glow", m -> m.tube(g -> v(0, 0, g * L * head), 16, 10, g -> (.22 + .34 * g) * (1.1 - f * .5), L * .25f, -t * .2f, (u, w) -> fade(0xFFFFFF, a)));
         sheer(o, p, "fire", m -> { for (int k = 0; k < 3; k++) { double st = k * 2.094 - t * .6; m.ribbon(g -> helix(g, L * head, L * .11, st, .35 + .4 * g), g -> { Vector3f h = helix(g, L, L * .11, st, 1); return v(h.x * .26, h.y * .26, 0); }, 28, L * .2f, -t * .16f, (u, w) -> fade(0xFFFFFF, a * .95f)); } });
         // a phoenix rides the front of the flame
-        p.translate(0, 0, L * head); float flap = (float) Math.sin(t * 1.1) * .5f, k = 1.15f;
-        sheer(o, p, "fire", m -> { for (int sd = -1; sd <= 1; sd += 2) for (int i = 0; i < 5; i++) { float q = i, side = sd; m.ribbon(g -> v(side * g * (2.1 - q * .22) * k, g * (.9 - q * .2) * k + flap * g * g, -.25 - q * .28 - g * (.5 + q * .25)), g -> v(0, 0, .26 * (1 - g) + .03), 7, 1, t * .05f, (u, w) -> fade(0xFFFFFF, a * (1 - u * .6f))); } m.shard(v(0, .05, -.9), v(0, .22, .75), .3f, fade(0xFFFFFF, a), fade(0xFFE0A0, a)); for (int i = -1; i <= 1; i++) { float q = i; m.ribbon(g -> v(q * .3 * g, Math.sin(g * 4 + t * .5) * .12, -.9 - g * 2.4), g -> v(.12 * (1 - g) + .02, 0, 0), 8, 1, -t * .1f, (u, w) -> fade(0xFFD8A0, a * (1 - u))); } });
+        p.translate(0, 0, L * head); float flap = (float) Math.sin(t * 1.1) * .5f, k = 1.7f;
+        light(o, p, "star", m -> m.card(1.5f, 1.5f, .1f, fade(0xFF9A3C, a)));
+        for (int pass = 0; pass < 2; pass++) (pass == 0 ? (Inker) FxRenderer::sheer : (Inker) FxRenderer::light).draw(o, p, pass == 0 ? "fire" : "fire_glow", m -> { for (int sd = -1; sd <= 1; sd += 2) for (int i = 0; i < 5; i++) { float q = i, side = sd; m.ribbon(g -> v(side * g * (2.1 - q * .22) * k, g * (.9 - q * .2) * k + flap * g * g, -.25 - q * .28 - g * (.5 + q * .25)), g -> v(0, 0, .26 * (1 - g) + .03), 7, 1, t * .05f, (u, w) -> fade(0xFFFFFF, a * (1 - u * .6f))); } m.shard(v(0, .05, -.9), v(0, .22, .75), .3f, fade(0xFFFFFF, a), fade(0xFFE0A0, a)); for (int i = -1; i <= 1; i++) { float q = i; m.ribbon(g -> v(q * .3 * g, Math.sin(g * 4 + t * .5) * .12, -.9 - g * 2.4), g -> v(.12 * (1 - g) + .02, 0, 0), 8, 1, -t * .1f, (u, w) -> fade(0xFFD8A0, a * (1 - u))); } });
         p.popPose();
     }
 
@@ -327,14 +331,14 @@ public final class FxRenderer extends EntityRenderer<FxEntity, FxRenderer.State>
         light(o, p, "crack", m -> { m.flat(R * 1.35f * out(t / 4), .06f, 0, fade(0xFF3A2A, 1 - f)); m.flat(R * 1.1f * out(t / 4), .07f, 1.9f, fade(0xFF8A4A, (1 - f) * .8f)); });
         rings(p, o, f * 1.2f, R * 1.7f, 0xE03030, 3);
         light(o, p, "sigil_war", m -> m.flat(R * out(t / 5), .09f, t * .02f, fade(0xFF4040, 1 - f)));
-        solid(o, p, "rock", m -> { Random r = new Random(s.seed + 5); for (int i = 0; i < 24; i++) { double a = r.nextDouble() * 6.28; float sp = .12f + r.nextFloat() * .2f, up = .45f + r.nextFloat() * .35f, y = up * t - .04f * t * t; if (y > 0) m.cube(v(Math.cos(a) * (1.5 + sp * t), y, Math.sin(a) * (1.5 + sp * t)), .1f + r.nextFloat() * .16f, t * .3f + i, 0xFFFFFFFF, 0xFFC0C0C0, 0xFF808080); } });
+        solid(o, p, "rock", m -> { Random r = new Random(s.seed + 5); for (int i = 0; i < 24; i++) { double a = r.nextDouble() * 6.28; float sp = .12f + r.nextFloat() * .2f, up = .45f + r.nextFloat() * .35f, y = up * t - .04f * t * t; if (y > 0) m.cube(v(Math.cos(a) * (1.5 + sp * t), y, Math.sin(a) * (1.5 + sp * t)), .1f + r.nextFloat() * .16f, t * .3f + i, 0xFFFFFFFF, 0xFFC0C0C0, 0xFFB0B0B0); } });
     }
 
     private static void executor(State s, PoseStack p, SubmitNodeCollector o, float t, float f, CameraRenderState cam) {
         float fall = Math.clamp((t - 3) / 4, 0f, 1f), y = 5.6f - 4.4f * fall * fall, a = Math.min(1, t / 3) * (1 - Math.max(0, f - .6f) / .4f);
         p.pushPose(); Vector3f e = cam.orientation.getEulerAnglesYXZ(new Vector3f()); p.mulPose(Axis.YP.rotation(e.y));
         p.pushPose(); p.translate(0, y, 0);
-        for (int k = 0; k < 3; k++) { int kk = k; p.pushPose(); p.translate(0, k * .5 * fall, -k * .05); light(o, p, "axe", m -> m.card(2.3f, 2.3f, 1.2f, fade(0xFFFFFF, a * (1 - kk * .33f)))); p.popPose(); }
+        for (int k = 0; k < 3; k++) { int kk = k; p.pushPose(); p.translate(0, k * .5 * fall, -k * .05); light(o, p, "axe", m -> m.card(2.3f, 2.3f, 1.2f, fade(0xD8A8A0, a * (kk == 0 ? .8f : .22f)))); p.popPose(); }
         p.popPose(); p.popPose();
         if (fall >= 1) { rings(p, o, (t - 7) / (s.life - 7), 4, 0xFF3030, 2); light(o, p, "crack", m -> m.flat(2.6f, .06f, 0, fade(0xFF3A2A, a))); }
     }
@@ -342,11 +346,17 @@ public final class FxRenderer extends EntityRenderer<FxEntity, FxRenderer.State>
     // ---- Doom ----
 
     private static void slash(State s, PoseStack p, SubmitNodeCollector o, float f) {
-        Random r = new Random(s.seed); p.pushPose(); p.translate(0, s.height * .6, 0); p.mulPose(Axis.YP.rotationDegrees(r.nextFloat() * 360)); p.mulPose(Axis.ZP.rotationDegrees(r.nextFloat() * 70 - 35));
-        float head = out(f * 1.8f), tail = out(f * 1.8f - .6f);
-        for (int k = 0; k < 2; k++) { int kk = k; light(o, p, k == 0 ? "energy" : "white", m -> m.ribbon(g -> { double a = (tail + (head - tail) * g) * 3.6 - .4; return v(Math.cos(a) * 1.35, 0, Math.sin(a) * 1.35); }, g -> { double a = (tail + (head - tail) * g) * 3.6 - .4; float w = (kk == 0 ? .5f : .14f) * bump(g); return v(Math.cos(a) * w, 0, Math.sin(a) * w); }, 18, 1, f, (u, w) -> fade(kk == 0 ? s.color : 0xE8FFEC, 1 - f * .6f))); }
+        Random r = new Random(s.seed); p.pushPose(); p.translate(0, s.height * .58, 0); p.mulPose(Axis.YP.rotationDegrees(r.nextFloat() * 360)); p.mulPose(Axis.ZP.rotationDegrees((r.nextBoolean() ? 1 : -1) * (35 + r.nextFloat() * 30)));
+        float head = out(f * 1.8f), tail = out(f * 1.8f - .7f), a = 1 - f * f;
+        for (int k = 0; k < 3; k++) {
+            int kk = k; float wide = new float[]{.62f, .34f, .1f}[k];
+            light(o, p, k == 2 ? "white" : "energy", m -> m.ribbon(g -> { double q = (tail + (head - tail) * g) * 4.4 - .4; return v(Math.cos(q) * 1.3, 0, Math.sin(q) * 1.3); }, g -> { double q = (tail + (head - tail) * g) * 4.4 - .4; float w = wide * bump(g); return v(Math.cos(q) * w * .7, w * .7, Math.sin(q) * w * .7); }, 22, 1, f, (u, w) -> fade(kk == 2 ? 0xF0FFF2 : kk == 1 ? 0x9CFFAE : s.color, a)));
+        }
+        light(o, p, "star", m -> { p(m, .9f * (1 - f), a); });
         p.popPose();
     }
+
+    private static void p(Mesh m, float r, float a) { m.card(r, r, 0, fade(0x9CFFAE, a)); }
 
     private static void beam(State s, PoseStack p, SubmitNodeCollector o, float t, float f) {
         Vector3f d = new Vector3f(s.end); float L = d.length(), head = out(f * 3.5f), a = f < .6f ? 1 : 1 - (f - .6f) / .4f, th = (1.1f - f * .5f) * (.9f + .1f * (float) Math.sin(t * 3)); int c = 0x2BFF55;
@@ -381,7 +391,7 @@ public final class FxRenderer extends EntityRenderer<FxEntity, FxRenderer.State>
         solid(o, p, "planet", m -> m.sphere(R, 22, 4, 2, 0, 0, sun::at));
         light(o, p, "planet_glow", m -> { m.sphere(R * 1.006f, 22, 4, 2, 0, 0, (u, w) -> fade(0xFFFFFF, pulse)); m.sphere(R * 1.02f, 22, 4, 2, 0, 0, (u, w) -> fade(0x60FF80, pulse * .35f)); });
         // pieces already torn off it
-        solid(o, p, "planet", m -> { Random r = new Random(77); for (int i = 0; i < 90; i++) { double a = r.nextDouble() * 6.28 + t * .004 * (1 + r.nextDouble()); float d = R * (1.35f + r.nextFloat() * .75f); m.cube(v(Math.cos(a) * d, (r.nextFloat() - .5) * R * .16, Math.sin(a) * d), R * (.012f + r.nextFloat() * .035f), t * .03f + i, 0xFFE0E8E0, 0xFF909890, 0xFF3A403A); } });
+        solid(o, p, "planet", m -> { Random r = new Random(77); for (int i = 0; i < 90; i++) { double a = r.nextDouble() * 6.28 + t * .004 * (1 + r.nextDouble()); float d = R * (1.35f + r.nextFloat() * .75f); m.cube(v(Math.cos(a) * d, (r.nextFloat() - .5) * R * .16, Math.sin(a) * d), R * (.012f + r.nextFloat() * .035f), t * .03f + i, 0xFFE0E8E0, 0xFF909890, 0xFF6A706A); } });
         light(o, p, "energy", m -> m.disk(R * 1.3f, R * 2.15f, 64, 0, 5, t * .002f, fade(0x1C7A30, .8f), fade(0x1C7A30, 0)));
         p.popPose();
         p.pushPose(); p.mulPose(cam.orientation); p.mulPose(Axis.XP.rotationDegrees(90));
@@ -391,6 +401,8 @@ public final class FxRenderer extends EntityRenderer<FxEntity, FxRenderer.State>
         sheer(o, p, "fire", m -> { for (int k = 0; k < 2; k++) { float kk = k; m.spin(10, 30, g -> v(R * (1.06 + kk * .1) * Math.sqrt(1 - Math.pow(Math.max(0, g - .0), 1.6)), -R * .35 + g * R * (3.4 + kk), 0), 5, t * .01f * (k == 0 ? 1 : -1), t * .07f, 3 + t * .07f, (u, w) -> fade(mix(0xFFFFFF, 0x9CFF9C, w), fall * (1 - w) * .9f)); } });
         light(o, p, "fire_glow", m -> m.sphere(R * 1.1f, 16, 6, 3, 0, t * .08f, (u, w) -> fade(0xFFFFFF, fall * Math.clamp(w * 1.6f - .5f, 0f, 1f))));
     }
+
+    private interface Inker { void draw(SubmitNodeCollector o, PoseStack p, String tex, Consumer<Mesh> m); }
 
     private interface Shade3 { int at(float u, float w); }
 
