@@ -211,7 +211,7 @@ public final class FxRenderer extends EntityRenderer<FxEntity, FxRenderer.State>
         float left = s.life - t, k = out(t / 12) * Math.min(1, left / 5f + .25f), R = s.size * k;
         light(o, p, "void", m -> {});
         // arms of dust dragged in from the whole radius
-        sheer(o, p, "void", m -> { for (int i = 0; i < 6; i++) { double st = i * Math.PI / 3; m.ribbon(g -> { double r = R * 1.2 + (19 - R) * (1 - g) * (1 - g), an = st + g * 5.2 + t * .1; return v(Math.cos(an) * r, -4 * (1 - g) * (1 - g) + Math.sin(g * 9 + i) * .25, Math.sin(an) * r); }, g -> v(0, .5 * (1 - g) + .1, 0), 40, 5, -t * .06f, (u, w) -> fade(0xFFFFFF, k * u * .8f)); } });
+        sheer(o, p, "void", m -> { for (int i = 0; i < 6; i++) { double st = i * Math.PI / 3, wob = i; m.ribbon(g -> { double r = R * 1.2 + (19 - R) * (1 - g) * (1 - g), an = st + g * 5.2 + t * .1; return v(Math.cos(an) * r, -4 * (1 - g) * (1 - g) + Math.sin(g * 9 + wob) * .25, Math.sin(an) * r); }, g -> v(0, .5 * (1 - g) + .1, 0), 40, 5, -t * .06f, (u, w) -> fade(0xFFFFFF, k * u * .8f)); } });
         light(o, p, "star", m -> m.flat(20 * k, -3.9f, 0, fade(0x4A14A0, .6f * k)));
         light(o, p, "sigil_void", m -> m.flat(9 * k, -3.85f, -t * .03f, fade(0x8A35FF, .8f * k)));
         solid(o, p, "white", m -> m.sphere(R, 14, 1, 1, 0, 0, (u, w) -> 0xFF000000));
