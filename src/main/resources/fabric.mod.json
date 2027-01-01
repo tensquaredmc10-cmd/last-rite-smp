@@ -10,7 +10,8 @@
   "environment": "*",
   "entrypoints": {
     "main": ["com.tensquared.lastrite.LastRite"],
-    "client": ["com.tensquared.lastrite.client.LastRiteClient"]
+    "client": ["com.tensquared.lastrite.client.LastRiteClient"],
+    "fabric-client-gametest": ["com.tensquared.lastrite.client.GameTest"]
   },
   "mixins": ["lastrite.mixins.json"],
   "depends": { "fabricloader": ">=0.17.0", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }

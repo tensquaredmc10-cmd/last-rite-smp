@@ -1,0 +1,8 @@
+{
+  "item.lastrite.breeze_blade": "Breeze Blade", "item.lastrite.void_fall": "Void Fall", "item.lastrite.thunder": "Thunder",
+  "item.lastrite.ignis": "Ignis", "item.lastrite.war_lord": "War Lord", "item.lastrite.doom": "Doom", "item.lastrite.doomsday_planet": "Doomsday Planet",
+  "entity.lastrite.prop": "Mythic Model", "entity.lastrite.clone": "Doom Clone",
+  "key.category.lastrite.abilities": "Last Rite Abilities",
+  "key.lastrite.main1": "Main hand: key 1", "key.lastrite.main2": "Main hand: key 2", "key.lastrite.main3": "Main hand: key 3", "key.lastrite.main4": "Main hand: key 4",
+  "key.lastrite.off1": "Offhand: key 1", "key.lastrite.off2": "Offhand: key 2", "key.lastrite.off3": "Offhand: key 3", "key.lastrite.off4": "Offhand: key 4"
+}
