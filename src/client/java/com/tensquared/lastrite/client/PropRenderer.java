@@ -37,7 +37,7 @@ public final class PropRenderer extends EntityRenderer<PropEntity, PropRenderer.
 
     @Override public void extractRenderState(PropEntity e, State s, float pt) {
         super.extractRenderState(e, s, pt);
-        items.updateForNonLiving(s.item, e.item(), ItemDisplayContext.NONE, e);
+        items.updateForNonLiving(s.item, e.item(), e.flying() ? ItemDisplayContext.NONE : ItemDisplayContext.FIXED, e);
         s.angle = Mth.lerp(pt, e.lastAngle, e.angle);
         s.scale = e.scale();
         s.flying = e.flying();
@@ -51,7 +51,7 @@ public final class PropRenderer extends EntityRenderer<PropEntity, PropRenderer.
         super.submit(s, pose, out, cam);
         pose.pushPose();
         if (s.flying) { pose.mulPose(Axis.YP.rotationDegrees(-s.yaw)); pose.mulPose(Axis.XP.rotationDegrees(s.pitch)); pose.mulPose(FORWARD); }
-        else pose.mulPose(Axis.YP.rotationDegrees(s.angle));
+        else pose.mulPose(Axis.YP.rotationDegrees(s.angle - s.yaw));
         pose.scale(s.scale, s.scale, s.scale);
         s.item.submit(pose, out, 0xF000F0, OverlayTexture.NO_OVERLAY, s.outlineColor);
         pose.popPose();

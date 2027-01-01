@@ -96,6 +96,7 @@ public final class GameTest implements FabricClientGameTest {
             s = sp.getServer();
             sp.getClientWorld().waitForChunksRender();
             cmd("gamemode survival @p"); cmd("time set noon"); cmd("gamerule send_command_feedback false"); cmd("gamerule show_advancement_messages false"); cmd("gamerule advance_time false"); cmd("gamerule spawn_mobs false"); cmd("gamerule natural_health_regeneration false"); cmd("lastrite testmode true");
+            section("models", this::models);
             section("ownership", this::ownership);
             section("storage", this::storage);
             section("breeze", this::breeze);
@@ -110,6 +111,33 @@ public final class GameTest implements FabricClientGameTest {
         } catch (Throwable t) { check("the world ran and closed without errors", false, t); }
         flush(failed == 0 ? "OK" : failed + " FAILED");
         if (failed > 0) throw new AssertionError(failed + " play test checks failed");
+    }
+
+    /** Photographs every finished model from all sides and in every place it can be seen. */
+    private void models() {
+        for (MythicType t : new MythicType[]{MythicType.BREEZE_BLADE}) {
+            String n = "model_" + t.path() + "_";
+            arena(t);
+            cmd("fill -12 -60 9 12 -44 9 gray_concrete"); cmd("fill -12 -61 -6 12 -61 9 gray_concrete");
+            ctx.runOnClient(mc -> mc.options.hideGui = true);
+            run(p -> p.getInventory().setSelectedSlot(4)); ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(4));
+            String[] side = {"front", "side", "back"};
+            for (int i = 0; i < 3; i++) {
+                int yaw = 180 + i * 90;
+                run(p -> { PropEntity e = PropEntity.spawn(p.level(), new Vec3(0.5, Y + 1.65, 2.9), com.tensquared.lastrite.Registry.picture(t), 1.25f, t.color); e.spin(0); e.setYRot(yaw); });
+                ctx.waitTicks(12); shot(n + side[i]); cmd("kill @e[type=!player]"); ctx.waitTicks(3);
+            }
+            run(p -> p.getInventory().setSelectedSlot(0)); ctx.runOnClient(mc -> { mc.options.hideGui = false; mc.player.getInventory().setSelectedSlot(0); });
+            ctx.waitTicks(20); shot(n + "first_person");
+            ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK)); ctx.waitTicks(8); shot(n + "third_person_back");
+            ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT)); ctx.waitTicks(8); shot(n + "third_person_front");
+            run(p -> { p.setItemSlot(EquipmentSlot.OFFHAND, p.getMainHandItem().copy()); p.getInventory().setItem(0, ItemStack.EMPTY); });
+            ctx.waitTicks(20); shot(n + "offhand_third_person");
+            ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON)); ctx.waitTicks(8); shot(n + "offhand_first_person");
+            ctx.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player))); ctx.waitTicks(5); shot(n + "inventory"); ctx.runOnClient(mc -> mc.setScreen(null));
+            run(p -> { ItemEntity e = new ItemEntity(p.level(), 0.5, Y, 3, p.getOffhandItem().copy(), 0, 0, 0); e.setPickUpDelay(32767); p.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY); p.level().addFreshEntity(e); });
+            cmd("tp @p 0.5 -60 0.5 0 25"); ctx.waitTicks(15); shot(n + "ground");
+        }
     }
 
     private int count(MythicType t) {
