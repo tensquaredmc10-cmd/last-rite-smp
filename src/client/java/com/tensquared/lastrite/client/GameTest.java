@@ -116,7 +116,7 @@ public final class GameTest implements FabricClientGameTest {
 
     /** Photographs every finished model from all sides and in every place it can be seen. */
     private void models() {
-        for (MythicType t : new MythicType[]{MythicType.BREEZE_BLADE}) {
+        for (MythicType t : MythicType.values()) {
             String n = "model_" + t.path() + "_";
             arena(t);
             cmd("fill -12 -60 9 12 -44 9 gray_concrete"); cmd("fill -12 -61 -6 12 -61 9 gray_concrete");
@@ -134,6 +134,14 @@ public final class GameTest implements FabricClientGameTest {
             }
             run(p -> p.getInventory().setSelectedSlot(0)); ctx.runOnClient(mc -> { mc.options.hideGui = false; mc.gui.getChat().clearMessages(true); mc.player.getInventory().setSelectedSlot(0); });
             ctx.waitTicks(20); shot(n + "first_person");
+            if (t == MythicType.IGNIS) {  // every drawing stage, from the player's eyes and from the front
+                cmd("give @p arrow 8"); ctx.waitTicks(5);
+                for (var cam : new net.minecraft.client.CameraType[]{net.minecraft.client.CameraType.FIRST_PERSON, net.minecraft.client.CameraType.THIRD_PERSON_FRONT}) {
+                    ctx.runOnClient(mc -> mc.options.setCameraType(cam)); ctx.waitTicks(3); ctx.getInput().holdKey(o -> o.keyUse);
+                    int[] wait = {6, 9, 12}; for (int i = 0; i < 3; i++) { ctx.waitTicks(wait[i]); shot(n + "draw_" + i + (cam.isFirstPerson() ? "_eyes" : "_front")); }
+                    ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(7)); ctx.waitTicks(3); ctx.getInput().releaseKey(o -> o.keyUse); ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0)); ctx.waitTicks(20);
+                }
+            }
             ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK)); ctx.waitTicks(8); shot(n + "third_person_back");
             ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT)); ctx.waitTicks(8); shot(n + "third_person_front");
             run(p -> { p.setItemSlot(EquipmentSlot.OFFHAND, p.getMainHandItem().copy()); p.getInventory().setItem(0, ItemStack.EMPTY); });

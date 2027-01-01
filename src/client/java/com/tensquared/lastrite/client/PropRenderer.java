@@ -25,8 +25,8 @@ public final class PropRenderer extends EntityRenderer<PropEntity, PropRenderer.
         int color;
     }
 
-    /** Turns a weapon model, whose tip points up and right, so the tip points forward. */
-    private static final Quaternionf FORWARD = new Quaternionf().rotationTo(new Vector3f(1, 1, 0).normalize(), new Vector3f(0, 0, 1));
+    /** Turns a weapon model, whose tip points up, so the tip points forward. */
+    private static final Quaternionf FORWARD = new Quaternionf().rotationTo(new Vector3f(0, 1, 0), new Vector3f(0, 0, 1));
     private final ItemModelResolver items;
 
     public PropRenderer(EntityRendererProvider.Context c) { super(c); items = c.getItemModelResolver(); }

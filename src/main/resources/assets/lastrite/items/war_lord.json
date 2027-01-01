@@ -1,6 +1,7 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "minecraft:item/netherite_axe"
-  }
+    "model": "lastrite:item/war_lord"
+  },
+  "oversized_in_gui": true
 }

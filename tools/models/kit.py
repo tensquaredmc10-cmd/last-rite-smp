@@ -56,10 +56,10 @@ class Model:
             todo.sort(key=lambda q: (-q[3], -q[2]))
             x = y = row = 0; N = T['size']; shared = {}
             for b, face, w, h in todo:
-                k = b.tag.get('share') and (b.tag['share'], face, w, h)
+                k = 'share' in b.tag and (b.tag['share'], '' if b.tag.get('same_sides') else face, w, h)
                 if k and k in shared: b.uv[face] = shared[k]; continue
                 if x + w > N: x, y, row = 0, y + row, 0
-                if y + h > N: raise SystemExit(f'{s.name}: texture {key} is full')
+                if y + h > N: raise SystemExit(f'{s.name}: texture {key} is full at {b.name} {w}x{h}, {len(todo)} faces')
                 b.uv[face] = (x, y, w, h)
                 if k: shared[k] = b.uv[face]
                 P = b.world(face); n = rot(b.r)[:, FACES[face][0]] * FACES[face][1]
@@ -74,7 +74,7 @@ class Model:
 
     def check(s):
         """Looks for z-fighting, out-of-range boxes and bad UVs."""
-        bad = []
+        bad = []; s.fights = []
         for b in s.boxes:
             if (b.f < -16).any() or (b.t > 32).any(): bad.append(f'{b.name} leaves the allowed space')
             if (b.size <= 0).any() and len(b.faces) > 2: bad.append(f'{b.name} is flat')
@@ -87,7 +87,9 @@ class Model:
                 if A[0] is B[0] or abs(np.dot(A[3], B[3])) < .99995 or np.dot(A[3], B[3]) < 0: continue
                 if abs(np.dot(B[2][0] - A[2][0], A[3])) > .004: continue
                 ax = (A[2][1] - A[2][0]) / np.linalg.norm(A[2][1] - A[2][0]); ay = np.cross(A[3], ax)
-                if overlap([(p @ ax, p @ ay) for p in A[2]], [(p @ ax, p @ ay) for p in B[2]]) > .02: bad.append(f'z-fighting: {A[0].name}/{A[1]} and {B[0].name}/{B[1]}')
+                if overlap([(p @ ax, p @ ay) for p in A[2]], [(p @ ax, p @ ay) for p in B[2]]) > .02:
+                    bad.append(f'z-fighting: {A[0].name}/{A[1]} and {B[0].name}/{B[1]}')
+                    if B[0] not in s.fights and A[0] not in s.fights: s.fights.append(B[0] if B[0].size.max() > .1 else A[0])
         return bad
 
     # ---- files ----
@@ -232,3 +234,88 @@ def first_person(m, d, leftside=False, size=(854, 480)):
         al = c[..., 3:] / 255 * ok[..., None]; sl = img[y0:y1, x0:x1]; sl[:] = sl * (1 - al) + c[..., :3] * (1 if b.glow else .85) * al
         if not m.tex[b.tex].get('soft'): dd = dep[y0:y1, x0:x1]; k = ok & (c[..., 3] > 127); dd[k] = z[k]
     im = Image.fromarray(img.clip(0, 255).astype(np.uint8)); ImageDraw.Draw(im).text((W / 2 - 3, H / 2 - 6), '+', fill='white'); return im
+
+
+# ---- shared materials and poses for the other weapons ----
+def vnoise(p, seed=0):
+    """Smooth 3D noise, for cracks that carry on from one face to the next."""
+    q = [math.floor(v) for v in p]; f = [v - a for v, a in zip(p, q)]; f = [v * v * (3 - 2 * v) for v in f]; out = 0
+    for i in (0, 1):
+        for j in (0, 1):
+            for k in (0, 1): out += noise(q[0] + i, q[1] + j, q[2] + k, seed) * (f[0] if i else 1 - f[0]) * (f[1] if j else 1 - f[1]) * (f[2] if k else 1 - f[2])
+    return out
+
+def metal(cols, k=.45, rough=.2, wear=.24, scratch=0, up=.16):
+    """Hand-shaded metal or stone: lit from above, pale worn rims, dark undersides, optional scratches."""
+    def paint(pos, n, i, j, w, h, face, box, **_):
+        a, b, c = (round(v * 2) for v in pos); v = k + up * n[1] + rough * (noise(a, b, c) - .5) + box.tag.get('lift', 0)
+        if w > 2 and h > 2:
+            if (j == 0 or i == 0) and noise(a, b, c, 5) > .25: v += wear
+            elif (j == h - 1 or i == w - 1) and noise(a, b, c, 6) > .35: v -= wear * .7
+        elif j == 0: v += wear * .6
+        if scratch:
+            d = (pos[0] * 1.3 + pos[1] * 2 + box.tag.get('id', 0) * 3.1) % 7
+            if d < .5 and noise(round(pos[1]), box.tag.get('id', 0), 7) > .45: v += scratch
+            elif d < 1: v -= scratch * .5
+        return rgba(ramp(cols, v))
+    return paint
+
+def flow(cols, length=13, lo=.22, hi=.7, axis=1):
+    """Light that runs along a part."""
+    return lambda pos, t, **_: rgba(ramp(cols, lo + hi * max(0, math.sin((pos[axis] / length - t) * 2 * math.pi)) ** 2))
+
+def gem(cols):
+    def paint(u, v, t, i, j, **_):
+        d = math.hypot(u - .5, v - .5); return rgba(ramp(cols, .95 - d * 1.1 + .18 * math.sin(2 * math.pi * (t + d * 1.3))))
+    return paint
+
+def cracks(cols, freq=.42, width=.035, seed=0):
+    """Only the cracks are painted; everything between them is see-through."""
+    def paint(pos, t, **_):
+        d = abs(vnoise([v * freq for v in pos], seed) - .5); beat = .5 + .5 * math.sin(2 * math.pi * (t + vnoise([v * .2 for v in pos], seed + 3) * 2))
+        return rgba(ramp(cols, .35 + .6 * beat - d / width * .3), 255 if d < width else 0)
+    return paint
+
+GLYPHS = ['101 101 111 010 010', '110 101 110 100 100', '010 111 101 101 010', '100 110 011 001 111', '111 001 010 100 111', '011 100 010 001 110', '101 111 010 111 101', '010 101 010 010 111', '111 101 001 010 010']
+def rune(cols):
+    def paint(i, j, t, w, h, box, face, **_):
+        if face == 'south' and box.tag.get('flip'): i = w - 1 - i
+        g = GLYPHS[box.tag['g'] % len(GLYPHS)].split(); on = g[min(4, j * 5 // h)][min(2, i * 3 // w)] == '1'
+        return rgba(ramp(cols, .45 + .5 * max(0, math.sin(2 * math.pi * (t - box.tag['g'] * .17)))), 255 if on else 0)
+    return paint
+
+def wrap(cols, step=5, slant=1.2):
+    def paint(pos, **_):
+        d = (pos[1] * 2 + (pos[0] - 8) * slant + (pos[2] - 8) * slant) % step
+        return rgba(ramp(cols, (.05 if d < 1 else .45 if d < step * .7 else .85) + .18 * (noise(round(pos[0] * 2), round(pos[1] * 2), round(pos[2] * 2)) - .5)))
+    return paint
+
+def dirs(a):
+    """Along and across for a part tilted by a degrees in the front plane."""
+    t = math.radians(a); return np.array([-math.sin(t), math.cos(t), 0]), np.array([math.cos(t), math.sin(t), 0])
+
+def ribbon(m, name, pts, normals, width, mat, tex, group, glow=15):
+    """A thin strip of light through a list of points."""
+    for i in range(len(pts) - 1):
+        A, B = pts[i], pts[i + 1]; X = B - A; ln = np.linalg.norm(X); X = X / ln
+        Z = normals[i] - X * (normals[i] @ X); Z = Z / np.linalg.norm(Z); Y = np.cross(Z, X)
+        m.add(f'{name}_{i}', group, (A + B) / 2, (round(ln * 2 + .9) / 2, width, .02), euler(np.array([X, Y, Z]).T), mat, tex, glow=glow, faces=['north', 'south'], tag={'p': i / (len(pts) - 1), 'n': len(pts) - 1, 'id': i})
+
+def poses(m, grip, fp=(-22, 222, 26, 3, -3, -4, .46), tp=(10, 180, .62), at=(0, .5, -3.4), gui=.34, ground=.4, fixed=.45, mid=(8, 8, 8), gui_rot=(12, -20, -45)):
+    FPR, FPL = hands(grip, fp[3:6], -90, fp[0], fp[1], fp[2], fp[6]); TPR, TPL = hands(grip, at, -90, tp[0], tp[1], 0, tp[2])
+    m.display = {'thirdperson_righthand': TPR, 'thirdperson_lefthand': TPL, 'firstperson_righthand': FPR, 'firstperson_lefthand': FPL,
+                 'gui': place(mid, (0, 0, 0), gui_rot, gui), 'ground': place(mid, (0, 5, 0), (0, 0, 0), ground), 'fixed': place(mid, (0, 0, 0), (0, 180, 0), fixed), 'head': place(mid, (0, 14, 0), (0, 0, 0), .6)}
+
+def finish(m, root, pic, zoom=19, size=(420, 1000), center=(8, 8, 8), hand=True):
+    m.unwrap()
+    for turn in range(14):  # hair-thin size differences, so overlapping parts never share a surface
+        bad = m.check()
+        if not m.fights: break
+        for k, b in enumerate(m.fights):
+            for a in range(3):
+                if b.size[a] > .1: b.size[a] += .012 + .03 * noise(k, a, turn)
+            b.f, b.t = b.c - b.size / 2, b.c + b.size / 2
+    bad = m.check(); print(m.name, len(m.boxes), 'parts;', {k: f"{T['used']}/{T['size']}" for k, T in m.tex.items()}); print('\n'.join(bad[:12]) or 'no problems found')
+    m.write(root); v = [(n, m.render(y, p, size=size, zoom=zoom, center=center)) for n, y, p in (('front', 0, 0), ('side', 90, 0), ('back', 180, 0), ('three-quarter', 38, 14))]
+    if hand: v.append(('first person', first_person(m, m.display['firstperson_righthand'])))
+    sheet(v, pic)
