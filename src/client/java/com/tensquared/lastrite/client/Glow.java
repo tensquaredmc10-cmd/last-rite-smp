@@ -9,13 +9,13 @@ import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 
-/** Pure light: adds its colour to whatever is behind it and never hides the layers after it. */
+/** Light: adds its colour and softens what is behind it, so it keeps its colour against a bright sky. Never hides the layers after it. */
 final class Glow {
     private static final RenderPipeline LIGHT = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_LIGHT_DIR_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("lastrite", "pipeline/light"))
             .withVertexShader("core/entity").withFragmentShader("core/entity")
             .withShaderDefine("ALPHA_CUTOUT", 0.02f).withShaderDefine("EMISSIVE").withShaderDefine("NO_OVERLAY").withShaderDefine("NO_CARDINAL_LIGHTING")
-            .withSampler("Sampler0").withBlend(BlendFunction.ADDITIVE).withCull(false).withDepthWrite(false)
+            .withSampler("Sampler0").withBlend(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA).withCull(false).withDepthWrite(false)
             .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS).build());
 
     private Glow() {}

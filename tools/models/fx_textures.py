@@ -93,4 +93,7 @@ for y in range(64):
         if 28 <= x <= 35 and 12 <= y <= 26: ax[y, x] = rgb('b08a48' if y in (12, 26) or x in (28, 35) else '3a3036')
         if 30 <= x <= 33 and 17 <= y <= 21: ax[y, x] = rgb('ff4a34'); gl[y, x] = rgb('ff5a3a')
 _I.fromarray(ax).save(os.path.join(OUT, 'axe.png')); _I.fromarray(gl).save(os.path.join(OUT, 'axe_glow.png'))
+# light textures: the brighter the pixel, the more it covers what is behind it
+for n in ('energy', 'fire_glow', 'disk', 'planet_glow', 'sigil_void', 'sigil_thunder', 'sigil_doom', 'sigil_war', 'runes', 'crack', 'star', 'axe_glow'):
+    a = np.array(Image.open(f'{OUT}/{n}.png').convert('RGBA')); a[..., 3] = a[..., :3].max(-1) * .85; Image.fromarray(a, 'RGBA').save(f'{OUT}/{n}.png')
 print('textures:', len(os.listdir(OUT)))

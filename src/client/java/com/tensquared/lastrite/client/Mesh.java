@@ -29,7 +29,7 @@ final class Mesh {
     static Vector3f v(double x, double y, double z) { return new Vector3f((float) x, (float) y, (float) z); }
 
     void p(Vector3f a, float u, float w, int c) {
-        if (light) { int k = c >>> 24; c = 0xFF000000 | (c >> 16 & 255) * k / 255 << 16 | (c >> 8 & 255) * k / 255 << 8 | (c & 255) * k / 255; }
+        if (light) { int k = c >>> 24, top = Math.max(c >> 16 & 255, Math.max(c >> 8 & 255, c & 255)); c = k * top / 255 << 24 | (c >> 16 & 255) * k / 255 << 16 | (c >> 8 & 255) * k / 255 << 8 | (c & 255) * k / 255; }
         out.addVertex(pose, a.x, a.y, a.z).setColor(c).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0, 1, 0);
     }
 

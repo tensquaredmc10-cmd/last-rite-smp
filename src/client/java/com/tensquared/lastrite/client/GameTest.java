@@ -147,10 +147,12 @@ public final class GameTest implements FabricClientGameTest {
 
     private FxEntity fx(ServerPlayer p, FxEntity.Kind k, double x, double y, double z, int life, double size, int color) { return FxEntity.spawn(p.level(), new Vec3(x, Y + y, z), k, life, size, color); }
 
-    /** Photographs every ability effect at its best moment, at dusk. */
-    private void effects() {
+    /** Photographs every ability effect at its best moment, at dusk and at noon. */
+    private void effects() { effects("13000", "fx_"); effects("noon", "day_"); }
+
+    private void effects(String time, String name) {
         arena(null);
-        cmd("time set 13000"); cmd("gamemode creative @p"); cmd("fill -24 -61 -24 24 -61 24 stone");
+        cmd("time set " + time); cmd("gamemode creative @p"); cmd("fill -24 -61 -24 24 -61 24 stone");
         ctx.runOnClient(mc -> mc.options.hideGui = true);
         record Shot(FxEntity.Kind k, double y, int life, double size, int color, int pause, double back, double up, float pitch, double ex, double ey, double ez, boolean host) {}
         Shot[] all = {
@@ -175,7 +177,7 @@ public final class GameTest implements FabricClientGameTest {
             if (a.host) cmd("summon mannequin " + (0.5 + x) + " -60 0.5 {Rotation:[" + (a.k == FxEntity.Kind.FIRE_WINGS ? 20 : 160) + "f,0f],hide_description:1b}");
             ctx.waitTicks(25);
             run(p -> { FxEntity e = fx(p, a.k, 0.5 + x, a.y, 0.5, a.life, a.size, a.color); if (a.ex != 0 || a.ey != 0 || a.ez != 0) e.to(e.position().add(a.ex, a.ey, a.ez)); if (a.host) e.on(p.level().getEntities(p, p.getBoundingBox().inflate(40), q -> q instanceof LivingEntity).getFirst()); });
-            ctx.waitTicks(a.pause); shot("fx_" + a.k.name().toLowerCase() + (a.ey == 0.9 ? "_falling" : ""));
+            ctx.waitTicks(a.pause); shot(name + a.k.name().toLowerCase() + (a.ey == 0.9 ? "_falling" : ""));
         }
         ctx.runOnClient(mc -> mc.options.hideGui = false);
         cmd("time set noon"); cmd("gamemode survival @p"); cmd("kill @e[type=!player]");
