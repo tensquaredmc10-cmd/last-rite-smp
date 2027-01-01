@@ -1,0 +1,43 @@
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3" }
+      - name: Build and test
+        id: build
+        run: |
+          mkdir -p out
+          set -o pipefail
+          gradle build --no-daemon --console=plain 2>&1 | tee out/build.log
+      - name: API signatures for reference
+        if: always()
+        run: |
+          if [ -f tools/api-classes.txt ]; then
+            CP=$(gradle -q printClasspath --no-daemon | tail -1)
+            while read -r c; do [ -n "$c" ] && { echo "=== $c"; javap -cp "$CP" "$c" 2>&1; }; done < tools/api-classes.txt > out/api.txt
+          fi
+      - name: Upload jar
+        if: success()
+        uses: actions/upload-artifact@v4
+        with: { name: LastRiteSMP, path: build/libs/*.jar }
+      - name: Publish result branch
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          echo "${{ steps.build.outcome }} ${{ github.sha }}" > out/status.txt
+          cp build/libs/*.jar out/ 2>/dev/null || true
+          cd out && git init -q -b ci-results
+          git config user.name github-actions && git config user.email actions@github.com
+          git add -A && git commit -qm "Result for ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-results

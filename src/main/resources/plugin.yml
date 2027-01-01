@@ -1,0 +1,4 @@
+name: LastRiteSMP
+version: '${version}'
+main: com.tensquared.lastrite.LastRite
+api-version: '1.21.11'
