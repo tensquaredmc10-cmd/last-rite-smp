@@ -83,7 +83,9 @@ public final class GameTest implements FabricClientGameTest {
 
     private static boolean near(double a, double b, double tol) { return Math.abs(a - b) <= tol; }
 
-    private void section(String name, Runnable r) {
+    private interface Job { void run() throws Exception; }
+
+    private void section(String name, Job r) {
         try { r.run(); } catch (Throwable t) { check(name + " ran without errors", false, t); LastRite.LOG.error("Play test failed in {}", name, t); }
     }
 
@@ -413,7 +415,7 @@ public final class GameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> { mc.player.respawn(); mc.setScreen(null); }); ctx.waitTicks(20);
     }
 
-    private void saving() {
+    private void saving() throws java.io.IOException {
         arena(MythicType.WAR_LORD); cmd("lastrite setkills war-lord 4");
         String r = s.computeOnServer(v -> {
             Store a = LastRite.store();
