@@ -90,7 +90,7 @@ public final class Ignis implements Listener {
     private boolean autoShot(Player p, ItemStack bow) {
         boolean creative = p.getGameMode() == GameMode.CREATIVE;
         int slot = findArrow(p);
-        if (slot < 0 && !creative) { p.sendActionBar(Txt.of("Out of arrows", NamedTextColor.RED)); return false; }
+        if (slot < 0 && !creative) { Hud.say(p, Txt.of("Out of arrows", NamedTextColor.RED)); return false; }
         ItemStack ammo = slot < 0 ? new ItemStack(Material.ARROW) : p.getInventory().getItem(slot).asQuantity(1);
         boolean free = creative || (bow.containsEnchantment(Enchantment.INFINITY) && ammo.getType() == Material.ARROW);
         Vector v = p.getEyeLocation().getDirection().multiply(plugin.cfg.d(P + "automation.arrow-speed"));
@@ -124,7 +124,7 @@ public final class Ignis implements Listener {
     public boolean explosiveShot(Player p) {
         explosiveReady.add(p.getUniqueId());
         Fx.sound(p.getLocation(), Sound.ITEM_FIRECHARGE_USE, 1, 0.7f);
-        p.sendActionBar(Txt.of("Your next arrow explodes", MythicType.IGNIS.color));
+        Hud.say(p, Txt.of("Your next arrow explodes", MythicType.IGNIS.color));
         return true;
     }
 

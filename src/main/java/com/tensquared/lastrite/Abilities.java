@@ -69,9 +69,7 @@ public final class Abilities {
         if (used) startCooldown(a);
     }
 
-    private static void say(Player p, String s) { p.sendActionBar(Txt.of(s, NamedTextColor.RED)); plugin(p); }
-
-    private static void plugin(Player p) { Hud.pause(p); }
+    private static void say(Player p, String s) { Hud.say(p, Txt.of(s, NamedTextColor.RED)); }
 
     public static String clock(double seconds) { return seconds >= 60 ? Txt.time((long) Math.ceil(seconds)) : seconds >= 10 ? (int) Math.ceil(seconds) + "s" : String.format("%.1fs", seconds); }
 

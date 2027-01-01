@@ -73,7 +73,10 @@ public final class Keybinds implements Listener {
 
     private Ability find(Player p, Key k, MythicType main, MythicType off) {
         Ability a = find(p, main, Hand.MAIN, k);
-        return a != null ? a : find(p, off, Hand.OFF, k);
+        if (a == null) a = find(p, off, Hand.OFF, k);
+        // A thrown Mjolnir still counts as held, even after switching to another slot.
+        if (a == null && plugin.thunder.inFlight(p)) a = find(p, MythicType.THUNDER, Hand.MAIN, k);
+        return a;
     }
 
     @EventHandler(priority = EventPriority.NORMAL)
@@ -110,6 +113,7 @@ public final class Keybinds implements Listener {
         int now = Bukkit.getCurrentTick();
         MythicType t = slot == EquipmentSlot.OFF_HAND ? plugin.guardian.offHand(p) : plugin.guardian.mainHand(p);
         Ability a = find(p, t, slot == EquipmentSlot.OFF_HAND ? Hand.OFF : Hand.MAIN, p.isSneaking() ? Key.SNEAK_RIGHT : Key.RIGHT);
+        if (a == null && slot == EquipmentSlot.HAND && plugin.thunder.inFlight(p)) a = find(p, MythicType.THUNDER, Hand.MAIN, p.isSneaking() ? Key.SNEAK_RIGHT : Key.RIGHT);
         if (a == null) return false;
         // One click reaches the server as several events. Only the first one counts, and the main hand comes first.
         if (now - lastRight.getOrDefault(p.getUniqueId(), -100) < 4) return true;

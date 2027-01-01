@@ -204,7 +204,7 @@ public final class Thunder implements Listener {
 
     public boolean worthyOne(Player p) {
         Aim.Hit h = Aim.look(p, plugin.cfg.d(P + "worthy-one.range"), 0.5);
-        if (!h.hit()) { p.sendActionBar(Txt.of("Nothing in range", NamedTextColor.RED)); return false; }
+        if (!h.hit()) { Hud.say(p, Txt.of("Nothing in range", NamedTextColor.RED)); return false; }
         bolt(h.at());
         double dmg = plugin.cfg.d(P + "worthy-one.damage");
         Set<LivingEntity> hit = new LinkedHashSet<>();
@@ -217,7 +217,7 @@ public final class Thunder implements Listener {
     public boolean godOfThunder(Player p) {
         Aim.Hit h = Aim.look(p, plugin.cfg.d(P + "god-of-thunder.range"), 1.2);
         LivingEntity v = h.entity();
-        if (v == null) { p.sendActionBar(Txt.of("No target to lock on to", NamedTextColor.RED)); return false; }
+        if (v == null) { Hud.say(p, Txt.of("No target to lock on to", NamedTextColor.RED)); return false; }
         v.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 40, 0, true, false, false));
         Fx.sound(p.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_3, 1, 0.8f);
         double speed = plugin.cfg.d(P + "god-of-thunder.speed");

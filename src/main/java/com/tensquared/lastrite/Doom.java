@@ -64,7 +64,7 @@ public final class Doom implements Listener {
     public boolean running() { return incursion != null; }
 
     public boolean doomsday(Player p) {
-        if (incursion != null) { p.sendActionBar(Txt.of("A Doomsday is already happening", NamedTextColor.RED)); return false; }
+        if (incursion != null) { Hud.say(p, Txt.of("A Doomsday is already happening", NamedTextColor.RED)); return false; }
         incursion = new Incursion(p);
         return true;
     }

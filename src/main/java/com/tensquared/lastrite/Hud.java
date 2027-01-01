@@ -16,7 +16,10 @@ public final class Hud {
     public Hud(LastRite plugin) { this.plugin = plugin; }
 
     /** Leaves a message on screen for a moment before cooldowns come back. */
-    public static void pause(Player p) { PAUSED.put(p.getUniqueId(), System.currentTimeMillis() + 1200); }
+    public static void say(Player p, Component c) {
+        p.sendActionBar(c);
+        PAUSED.put(p.getUniqueId(), System.currentTimeMillis() + 1200);
+    }
 
     public static void forget(UUID id) { PAUSED.remove(id); }
 

@@ -113,6 +113,8 @@ public final class Store {
             q.items = items(r.getString("items"));
             if (q.type != null) ritual = q;
         }
+        for (MythicState m : states.values())
+            if (m.status == MythicState.Status.RITUAL && (ritual == null || ritual.type != m.type)) m.status = MythicState.Status.NOT_FORGED;
         save(false);
     }
 

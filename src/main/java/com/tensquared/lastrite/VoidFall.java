@@ -53,7 +53,7 @@ public final class VoidFall implements Listener {
 
     public boolean pull(Player p) {
         Aim.Hit h = Aim.look(p, plugin.cfg.d(P + "void-pull.range"), 0.4);
-        if (!h.hit()) { p.sendActionBar(Txt.of("Nothing in range", NamedTextColor.RED)); return false; }
+        if (!h.hit()) { Hud.say(p, Txt.of("Nothing in range", NamedTextColor.RED)); return false; }
         Fx.sound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1, 0.6f);
         Fx.line(p.getEyeLocation().subtract(0, 0.3, 0), h.at(), 0.4, l -> Fx.dust(l, 0x7A2BE0, 1, 1, 0.02));
         double speed = plugin.cfg.d(P + "void-pull.speed");

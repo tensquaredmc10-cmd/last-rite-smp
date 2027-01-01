@@ -66,7 +66,9 @@ public abstract class Menu implements InventoryHolder {
             e.setCancelled(true);
             if (e.getClickedInventory() == m.inv) {
                 Consumer<InventoryClickEvent> a = m.actions.get(e.getSlot());
-                if (a != null) a.accept(e);
+                if (a != null) Bukkit.getScheduler().runTask(m.plugin, () -> {
+                    if (m.player.isOnline() && m.player.getOpenInventory().getTopInventory().getHolder(false) == m) a.accept(e);
+                });
             }
         }
 
