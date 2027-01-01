@@ -97,6 +97,7 @@ public final class GameTest implements FabricClientGameTest {
             sp.getClientWorld().waitForChunksRender();
             cmd("gamemode survival @p"); cmd("time set noon"); cmd("gamerule send_command_feedback false"); cmd("gamerule show_advancement_messages false"); cmd("gamerule advance_time false"); cmd("gamerule spawn_mobs false"); cmd("gamerule natural_health_regeneration false"); cmd("lastrite testmode true");
             section("models", this::models);
+            section("effects", this::effects);
             section("ownership", this::ownership);
             section("storage", this::storage);
             section("breeze", this::breeze);
@@ -142,6 +143,43 @@ public final class GameTest implements FabricClientGameTest {
             run(p -> { ItemEntity e = new ItemEntity(p.level(), 0.5, Y, 3, p.getOffhandItem().copy(), 0, 0, 0); e.setPickUpDelay(32767); p.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY); p.level().addFreshEntity(e); });
             cmd("tp @p 0.5 -60 0.5 0 25"); ctx.waitTicks(15); shot(n + "ground");
         }
+    }
+
+    private FxEntity fx(ServerPlayer p, FxEntity.Kind k, double x, double y, double z, int life, double size, int color) { return FxEntity.spawn(p.level(), new Vec3(x, Y + y, z), k, life, size, color); }
+
+    /** Photographs every ability effect at its best moment, at dusk. */
+    private void effects() {
+        arena(null);
+        cmd("time set 13000"); cmd("gamemode creative @p"); cmd("fill -24 -61 -24 24 -61 24 stone");
+        ctx.runOnClient(mc -> mc.options.hideGui = true);
+        record Shot(FxEntity.Kind k, double y, int life, double size, int color, int wait, double back, double up, float pitch, double ex, double ey, double ez, boolean host) {}
+        Shot[] all = {
+            new Shot(FxEntity.Kind.WIND_DASH, 0, 16, 1, 0xBFE9FF, 6, 5, 0, 5, 6, 0, 0, false), new Shot(FxEntity.Kind.WIND_BURST, 0, 24, 1, 0xBFE9FF, 7, 9, 0, -5, 0, 0, 0, false),
+            new Shot(FxEntity.Kind.TORNADO, 0, 90, 12, 0xBFE9FF, 40, 15, 0, -16, 0, 0, 0, false), new Shot(FxEntity.Kind.VOID_ARMED, 0, 40, 1, 0xA04BFF, 12, 4, 0, 10, 0, 0, 0, true),
+            new Shot(FxEntity.Kind.VOID_IMPACT, 0, 26, 1, 0xA04BFF, 7, 7, 1, 12, 0, 0, 0, false), new Shot(FxEntity.Kind.TENDRIL, 0, 24, 1, 0xA04BFF, 6, 6, 0, 5, 8, 2, 2, true),
+            new Shot(FxEntity.Kind.BLACK_HOLE, 5.5, 61, 2.3, 0xA04BFF, 35, 15, 0, -12, 0, 0, 0, false), new Shot(FxEntity.Kind.VOID_NOVA, 3.5, 30, 14, 0xA04BFF, 7, 20, 0, -5, 0, 0, 0, false),
+            new Shot(FxEntity.Kind.BOLT, 0, 14, 1.5, 0x6FC4FF, 2, 12, 0, -22, 0, 0, 0, false), new Shot(FxEntity.Kind.COMET, 0, 52, 1, 0x5FB8FF, 12, 6, 0, 3, 10, 0, 0, true),
+            new Shot(FxEntity.Kind.ODIN, 0, 200, 8, 0x5FB8FF, 45, 16, 0, -8, 0, 0, 0, true), new Shot(FxEntity.Kind.FIRE_WINGS, 0, 200, 1, 0xFF7A1F, 30, 5, 0, 0, 0, 0, 0, true),
+            new Shot(FxEntity.Kind.FIRE_LANCE, 1.5, 18, 1, 0xFF7A1F, 7, 8, 0, 3, 11, 0, 0, false), new Shot(FxEntity.Kind.FIRE_BLAST, 1, 22, 2, 0xFF7A1F, 7, 10, 0, 0, 0, 0, 0, false),
+            new Shot(FxEntity.Kind.IRON, 0, 200, 1, 0xD8404A, 18, 4, 0, 10, 0, 0, 0, true), new Shot(FxEntity.Kind.SMASH, 0, 34, 5, 0xD8404A, 9, 10, 3, 20, 0, 0, 0, false),
+            new Shot(FxEntity.Kind.EXECUTOR, 0, 22, 1, 0xD8404A, 6, 7, 0, -12, 0, 0, 0, false), new Shot(FxEntity.Kind.SLASH, 0, 9, 1, 0x2BFF55, 3, 4, 0, 5, 0, 0, 0, true),
+            new Shot(FxEntity.Kind.DOOM_BEAM, 1.5, 20, 1, 0x2BFF55, 8, 8, 0, 3, 11, 0, 0, false), new Shot(FxEntity.Kind.DOOM_PORTAL, 0, 32, 1.5, 0x2BFF55, 14, 5, 0, 5, 0, 0, 0, true),
+            new Shot(FxEntity.Kind.DOOM_RISE, 0, 90, 1, 0x2BFF55, 30, 13, 0, -15, 0, 0, 0, true), new Shot(FxEntity.Kind.PLANET, 45, -1, 30, 0x2BFF55, 70, 42, 0, -38, 0, 0, 0, false),
+            new Shot(FxEntity.Kind.PLANET, 34, -1, 30, 0x2BFF55, 70, 40, 0, -38, 0, 0.9, 0, false), new Shot(FxEntity.Kind.DOOM_IMPACT, 0, 70, 42, 0x2BFF55, 14, 38, 2, -10, 0, 0, 0, false),
+            new Shot(FxEntity.Kind.RITUAL, 0, -1, 0.85, 0xBFE9FF, 45, 7, 1, 8, 0, 0, 0, false)};
+        int n = 0;
+        for (Shot a : all) {
+            cmd("kill @e[type=!player]"); double x = a.ex != 0 ? -a.ex / 2 : 0;
+            cmd("tp @p 0.5 " + (Y + a.up) + " " + (0.5 - a.back) + " 0 " + a.pitch);
+            run(p -> { p.getAbilities().flying = true; p.onUpdateAbilities(); });
+            if (a.host) cmd("summon mannequin " + (0.5 + x) + " -60 0.5 {Rotation:[" + (a.k == FxEntity.Kind.FIRE_WINGS ? 20 : 160) + "f,0f],hide_description:1b}");
+            ctx.waitTicks(25);
+            run(p -> { FxEntity e = fx(p, a.k, 0.5 + x, a.y, 0.5, a.life, a.size, a.color); if (a.ex != 0 || a.ey != 0 || a.ez != 0) e.to(e.position().add(a.ex, a.ey, a.ez)); if (a.host) e.on(p.level().getEntities(p, p.getBoundingBox().inflate(40), q -> q instanceof LivingEntity).getFirst()); });
+            ctx.waitTicks(a.wait); shot("fx_" + a.k.name().toLowerCase() + (a.ey == 0.9 ? "_falling" : ""));
+        }
+        ctx.runOnClient(mc -> mc.options.hideGui = false);
+        cmd("time set noon"); cmd("gamemode survival @p"); cmd("kill @e[type=!player]");
+        run(p -> { p.getAbilities().flying = false; p.onUpdateAbilities(); });
     }
 
     private int count(MythicType t) {

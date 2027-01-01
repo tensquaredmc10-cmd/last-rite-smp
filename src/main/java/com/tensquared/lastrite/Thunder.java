@@ -128,7 +128,7 @@ public final class Thunder {
     public static boolean worthyOne(ServerPlayer p) {
         Aim.Hit h = Aim.look(p, Cfg.d(P + "worthy-one.range"), 0.5);
         if (!h.hit()) { Txt.bar(p, "Nothing in range", Txt.RED); return false; }
-        Fx.bolt(p.level(), h.at());
+        Fx.bolt(p.level(), h.at(), 0x6FC4FF, 1.5);
         Set<LivingEntity> hit = new LinkedHashSet<>();
         if (h.entity() != null) hit.add(h.entity());
         hit.addAll(Hurt.near(p.level(), h.at(), Cfg.d(P + "worthy-one.splash"), p));
@@ -142,20 +142,21 @@ public final class Thunder {
         ServerLevel l = p.level();
         v.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, true, false, false));
         Fx.sound(l, p.position(), SoundEvents.TRIDENT_RIPTIDE_3, 1, 0.8f);
+        FxEntity comet = FxEntity.spawn(l, p.position(), FxEntity.Kind.COMET, 52, 1, 0x5FB8FF).on(p).to(Aim.center(v));
         boolean[] done = new boolean[1];
         Sched.repeat(50, () -> !done[0] && p.isAlive() && !p.hasDisconnected() && v.isAlive() && v.level() == p.level(), t -> {
             Vec3 d = Aim.center(v).subtract(p.position().add(0, 0.9, 0));
             p.resetFallDistance();
             if (d.length() > 2.2) {
                 Move.push(p, d.normalize().scale(Cfg.d(P + "god-of-thunder.speed")));
-                Fx.puff(l, p.position().add(0, 1, 0), ParticleTypes.ELECTRIC_SPARK, 15, 0.4, 0.1);
+                comet.to(comet.position().add(d));
                 return;
             }
             done[0] = true;
             Move.push(p, new Vec3(0, 0.2, 0));
             v.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, Cfg.ticks(P + "god-of-thunder.slowness-seconds"), Cfg.i(P + "god-of-thunder.slowness-level") - 1), p);
             storm(p, "god-of-thunder", "God of Thunder", v);
-        }, () -> { });
+        }, comet::discard);
         return true;
     }
 
@@ -165,8 +166,8 @@ public final class Thunder {
         double radius = Cfg.d(P + cfg + ".radius");
         Set<LivingEntity> hit = new LinkedHashSet<>(Hurt.near(l, c, radius, p));
         if (also != null) hit.add(also);
-        Fx.ring(c, Math.min(3, radius), 3, x -> Fx.bolt(l, x));
-        for (LivingEntity e : hit) { Fx.bolt(l, e.position()); zap(p, e, cfg, label); }
+        Fx.ring(c, Math.min(3, radius), 3, x -> Fx.bolt(l, x, 0x5FB8FF, 0.6));
+        for (LivingEntity e : hit) { Fx.bolt(l, e.position(), 0x6FC4FF, 0.9); zap(p, e, cfg, label); }
     }
 
     private static void zap(ServerPlayer p, LivingEntity e, String cfg, String label) {
@@ -179,8 +180,8 @@ public final class Thunder {
         p.addEffect(new MobEffectInstance(MobEffects.STRENGTH, ticks, Cfg.i(P + "odin-force.strength-level") - 1));
         p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, ticks, Cfg.i(P + "odin-force.resistance-level") - 1));
         Fx.sound(p.level(), p.position(), SoundEvents.LIGHTNING_BOLT_THUNDER, 3, 0.6f);
+        FxEntity.spawn(p.level(), p.position(), FxEntity.Kind.ODIN, ticks, Cfg.d(P + "odin-force.radius"), 0x5FB8FF).on(p);
         Sched.repeat(ticks, () -> p.isAlive() && !p.hasDisconnected(), t -> {
-            Fx.puff(p.level(), p.position().add(0, 1, 0), ParticleTypes.ELECTRIC_SPARK, 6, 0.6, 0.2);
             if (t % 20 != 0) return;
             storm(p, "odin-force", "Odin Force", null);
             if (!Guardian.holding(p, MythicType.THUNDER)) zap(p, p, "odin-force", "Odin Force");

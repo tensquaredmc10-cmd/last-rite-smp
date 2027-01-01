@@ -18,6 +18,7 @@ import java.util.List;
 public final class Ritual {
     private static ServerBossEvent bar;
     private static PropEntity weapon;
+    private static FxEntity circle;
     private static boolean forced;
 
     private Ritual() {}
@@ -84,15 +85,13 @@ public final class Ritual {
         Vec3 c = new Vec3(d.x + 0.5, d.y + 1.5 + f * Cfg.d("ritual.rise"), d.z + 0.5);
         if (weapon == null || weapon.isRemoved()) weapon = PropEntity.spawn(l, c, Registry.picture(d.type), 1, d.type.color);
         weapon.setPos(c);
+        if (circle == null || circle.isRemoved()) circle = FxEntity.spawn(l, new Vec3(d.x + 0.5, d.y + 0.02, d.z + 0.5), FxEntity.Kind.RITUAL, -1, 0, d.type.color);
+        if (d.elapsed % 10 == 1) circle.size(f);
         weapon.beam(d.leaks >= 3);
         if (d.elapsed % 10 == 1) {
             weapon.spin((float) (2 + 26 * f));
             weapon.scale((float) (1 + 0.6 * f));
             weapon.setGlowingTag(f > 0.3);
-        }
-        if (d.elapsed % 2 == 0) {
-            Fx.dust(l, c, d.type.color, 1 + f, 1 + (int) (f * 14), 0.3 + f * 0.5);
-            Fx.ring(new Vec3(d.x + 0.5, d.y + 1.05, d.z + 0.5), 1.5 - f * 0.5, 2 + (int) (f * 10), x -> Fx.puff(l, x, ParticleTypes.ENCHANT, 1, 0.05, 0.2));
         }
         if (d.elapsed % 60 == 0) Fx.sound(l, c, SoundEvents.BEACON_AMBIENT, 1 + (float) f * 2, 0.5f + (float) f);
         if (d.elapsed >= d.total) finish(d, l);
@@ -121,7 +120,8 @@ public final class Ritual {
         // One save removes the ritual and creates the weapon together, so a crash cannot leave both.
         LastRite.store().ritual = null;
         ItemStack mythic = Guardian.create(d.type, base);
-        Fx.bolt(l, c);
+        Fx.bolt(l, new Vec3(d.x + 0.5, d.y + 1, d.z + 0.5), d.type.color, 2.2);
+        FxEntity.spawn(l, c, FxEntity.Kind.VOID_NOVA, 30, 9, d.type.color);
         Fx.puff(l, c, ParticleTypes.EXPLOSION_EMITTER, 1, 0, 0);
         Fx.toAll(SoundEvents.LIGHTNING_BOLT_THUNDER, 1, 0.8f);
         Fx.toAll(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1, 0.7f);
@@ -148,6 +148,8 @@ public final class Ritual {
     public static void hide() {
         if (bar != null) bar.removeAllPlayers();
         if (weapon != null) weapon.discard();
+        if (circle != null) circle.discard();
+        circle = null;
         Store.RitualData d = data();
         if (forced && d != null && level() != null) level().setChunkForced(d.x >> 4, d.z >> 4, false);
         bar = null;

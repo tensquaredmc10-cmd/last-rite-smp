@@ -38,7 +38,7 @@ public final class WarLord {
     public static boolean ironMan(ServerPlayer p) {
         p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, Cfg.ticks(P + "i-am-iron-man.duration"), Cfg.i(P + "i-am-iron-man.resistance-level") - 1));
         Fx.sound(p.level(), p.position(), SoundEvents.ARMOR_EQUIP_NETHERITE, 2, 0.5f);
-        Fx.puff(p.level(), p.position().add(0, 1, 0), ParticleTypes.ENCHANTED_HIT, 40, 0.5, 0.2);
+        FxEntity.spawn(p.level(), p.position(), FxEntity.Kind.IRON, Cfg.ticks(P + "i-am-iron-man.duration"), 1, 0xD8404A).on(p);
         return true;
     }
 
@@ -53,7 +53,7 @@ public final class WarLord {
             if (v.isAlive()) return;
             Abilities.startCooldown(Ability.EXECUTOR);
             Fx.sound(p.level(), v.position(), SoundEvents.IRON_GOLEM_DEATH, 1.5f, 0.6f);
-            Fx.dust(p.level(), v.position().add(0, 1, 0), 0x8A0F14, 2, 50, 0.5);
+            FxEntity.spawn(p.level(), v.position(), FxEntity.Kind.EXECUTOR, 22, 1, 0xD8404A);
         });
     }
 
@@ -71,8 +71,7 @@ public final class WarLord {
         }
         Vec3 c = p.position().add(0, 0.2, 0);
         Fx.sound(l, c, SoundEvents.MACE_SMASH_GROUND_HEAVY, 2, 0.6f);
-        Fx.puff(l, c, ParticleTypes.EXPLOSION, 6, 1.5, 0);
-        for (double r = 1; r <= radius; r++) Fx.ring(c, r, 20, x -> Fx.dust(l, x, 0x9A1B22, 1.6, 1, 0.05));
+        FxEntity.spawn(l, p.position(), FxEntity.Kind.SMASH, 34, radius, 0xD8404A);
         return true;
     }
 }

@@ -60,7 +60,9 @@ public final class Ignis {
         double speed = a.getTags().stream().filter(t -> t.startsWith(SPEED)).mapToDouble(t -> Double.parseDouble(t.substring(SPEED.length()))).findFirst().orElse(3);
         // One tick later, so the arrow itself lands first.
         Sched.later(1, () -> {
-            Hurt.explode(l, at, DamageMath.explosiveShotPower(speed, Cfg.d(P + "explosive-shot.divisor"), Cfg.d(P + "explosive-shot.max-power")), Cfg.b(P + "explosive-shot.break-blocks"),
+            double power = DamageMath.explosiveShotPower(speed, Cfg.d(P + "explosive-shot.divisor"), Cfg.d(P + "explosive-shot.max-power"));
+            FxEntity.spawn(l, at, FxEntity.Kind.FIRE_BLAST, 20, power, 0xFF7A1F);
+            Hurt.explode(l, at, power, Cfg.b(P + "explosive-shot.break-blocks"),
                     !Cfg.b(P + "explosions-hurt-user"), new MythicDamage(DamageTypes.PLAYER_EXPLOSION, p, MythicType.IGNIS, "Explosive Shot"));
             a.discard();
         });
@@ -91,16 +93,17 @@ public final class Ignis {
     }
 
     public static boolean automation(ServerPlayer p) {
+        FxEntity wings = FxEntity.spawn(p.level(), p.position(), FxEntity.Kind.FIRE_WINGS, Cfg.ticks(P + "automation.duration"), 1, 0xFF7A1F).on(p);
         int every = Math.max(1, Cfg.ticks(P + "automation.seconds-per-arrow"));
         Sched.repeat(Cfg.ticks(P + "automation.duration"), () -> p.isAlive() && !p.hasDisconnected() && Guardian.holding(p, MythicType.IGNIS), t -> {
             if (t % every == 0) autoShot(p, Guardian.held(p, MythicType.IGNIS));
-            Fx.puff(p.level(), p.position().add(0, 1, 0), ParticleTypes.FLAME, 1, 0.4, 0.01);
-        }, () -> { });
+        }, wings::discard);
         return true;
     }
 
     public static boolean explosiveShot(ServerPlayer p) {
         ARMED.add(p.getUUID());
+        FxEntity.spawn(p.level(), p.position(), FxEntity.Kind.FIRE_ARMED, 30, 1, 0xFF7A1F).on(p);
         Fx.sound(p.level(), p.position(), SoundEvents.FIRECHARGE_USE, 1, 0.7f);
         Txt.bar(p, "Your next arrow explodes", MythicType.IGNIS.color);
         return true;
@@ -111,7 +114,7 @@ public final class Ignis {
         Aim.Hit h = Aim.look(p, Cfg.d(P + "divine-flame.range"), 0.4);
         ItemStack bow = Guardian.held(p, MythicType.IGNIS);
         Fx.sound(l, p.position(), SoundEvents.BLAZE_SHOOT, 1.5f, 0.6f);
-        Fx.line(p.getEyePosition().add(p.getLookAngle()), h.at(), 0.3, x -> { Fx.puff(l, x, ParticleTypes.FLAME, 3, 0.08, 0.01); Fx.dust(l, x, 0xFF5A00, 1.4, 1, 0.05); });
+        FxEntity.spawn(l, p.getEyePosition().add(p.getLookAngle().scale(1.2)).subtract(0, 0.35, 0), FxEntity.Kind.FIRE_LANCE, 18, 1, 0xFF7A1F).to(h.at());
         if (!h.hit()) return true;
         if (h.entity() != null) {
             double arrow = DamageMath.arrowDamage(2, level(p, bow, Enchantments.POWER), Cfg.d(P + "automation.arrow-speed"));
@@ -120,6 +123,7 @@ public final class Ignis {
             h.entity().igniteForSeconds((float) Cfg.d(P + "divine-flame.burn-seconds"));
             Kills.tag(h.entity(), p, MythicType.IGNIS, "Divine Flame");
         }
+        FxEntity.spawn(l, h.at(), FxEntity.Kind.FIRE_BLAST, 22, Cfg.d(P + "divine-flame.power"), 0xFF7A1F);
         Hurt.explode(l, h.at(), Cfg.d(P + "divine-flame.power"), Cfg.b(P + "divine-flame.break-blocks"), !Cfg.b(P + "explosions-hurt-user"),
                 new MythicDamage(DamageTypes.PLAYER_EXPLOSION, p, MythicType.IGNIS, "Divine Flame"));
         return true;

@@ -87,7 +87,7 @@ public class CloneEntity extends PathfinderMob {
     }
 
     public void vanish() {
-        if (level() instanceof ServerLevel l) Fx.dust(l, position().add(0, 1, 0), 0x1C6B2A, 2, 40, 0.5);
+        if (level() instanceof ServerLevel l) FxEntity.spawn(l, position(), FxEntity.Kind.DOOM_PORTAL, 20, 1.2, 0x2BFF55);
         discard();
     }
 

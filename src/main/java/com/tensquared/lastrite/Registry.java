@@ -33,6 +33,7 @@ public final class Registry {
     private static final Map<MythicType, Item> ITEMS = new EnumMap<>(MythicType.class);
     public static Item PLANET;
     public static final EntityType<PropEntity> PROP = entity("prop", EntityType.Builder.<PropEntity>of(PropEntity::new, MobCategory.MISC).sized(0.5f, 0.5f).noSave().noSummon().fireImmune().clientTrackingRange(32).updateInterval(1));
+    public static final EntityType<FxEntity> FX = entity("fx", EntityType.Builder.<FxEntity>of(FxEntity::new, MobCategory.MISC).sized(0.5f, 0.5f).noSave().noSummon().fireImmune().clientTrackingRange(32).updateInterval(1));
     public static final EntityType<CloneEntity> CLONE = entity("clone", EntityType.Builder.<CloneEntity>of(CloneEntity::new, MobCategory.MISC).sized(0.6f, 1.8f).eyeHeight(1.62f).noSave().noSummon().fireImmune().clientTrackingRange(10).updateInterval(2));
 
     private Registry() {}

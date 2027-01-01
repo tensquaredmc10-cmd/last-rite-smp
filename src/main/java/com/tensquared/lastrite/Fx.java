@@ -8,10 +8,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Consumer;
@@ -46,12 +44,10 @@ public final class Fx {
 
     public static void toAll(SoundEvent s, float vol, float pitch) { for (ServerPlayer p : LastRite.server().getPlayerList().getPlayers()) toPlayer(p, s, vol, pitch); }
 
-    /** Looks and sounds like lightning but does no damage and starts no fire. */
-    public static void bolt(ServerLevel l, Vec3 p) {
-        LightningBolt b = EntityType.LIGHTNING_BOLT.create(l, EntitySpawnReason.EVENT);
-        if (b == null) return;
-        b.snapTo(p.x, p.y, p.z);
-        b.setVisualOnly(true);
-        l.addFreshEntity(b);
+    /** Our own lightning. It does no damage by itself and starts no fire. */
+    public static void bolt(ServerLevel l, Vec3 p, int color, double size) {
+        FxEntity.spawn(l, p, FxEntity.Kind.BOLT, 14, size, color);
+        sound(l, p, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.2f, 0.8f + l.random.nextFloat() * 0.3f);
+        sound(l, p, SoundEvents.LIGHTNING_BOLT_THUNDER, (float) (1.5 * size), 0.9f + l.random.nextFloat() * 0.2f);
     }
 }

@@ -50,7 +50,7 @@ public final class PropRenderer extends EntityRenderer<PropEntity, PropRenderer.
     @Override public void submit(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState cam) {
         super.submit(s, pose, out, cam);
         pose.pushPose();
-        if (s.flying) { pose.mulPose(Axis.YP.rotationDegrees(-s.yaw)); pose.mulPose(Axis.XP.rotationDegrees(s.pitch)); pose.mulPose(FORWARD); }
+        if (s.flying) { pose.mulPose(Axis.YP.rotationDegrees(-s.yaw)); pose.mulPose(Axis.XP.rotationDegrees(s.pitch)); FxRenderer.mjolnir(pose, out, s.ageInTicks); pose.mulPose(FORWARD); }
         else pose.mulPose(Axis.YP.rotationDegrees(s.angle - s.yaw));
         pose.scale(s.scale, s.scale, s.scale);
         s.item.submit(pose, out, 0xF000F0, OverlayTexture.NO_OVERLAY, s.outlineColor);

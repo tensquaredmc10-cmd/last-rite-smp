@@ -14,8 +14,6 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
 
@@ -37,11 +35,12 @@ public final class Doom {
         // Next tick, so the first hit is fully finished. It is not an attack and cannot start itself.
         Sched.later(1, () -> {
             if (!v.isAlive()) return;
+            if (mine) FxEntity.spawn(p.level(), Aim.center(v), FxEntity.Kind.VOID_NOVA, 14, 3, 0x2BFF55);
             if (mine) Hurt.explode(p.level(), Aim.center(v), DamageMath.doomsdayHitPower(damage, Cfg.d(P + "doomsday.hit-power-divisor")), false, true,
                     new MythicDamage(DamageTypes.PLAYER_EXPLOSION, p, MythicType.DOOM, "Doomsday").protectThings());
             else {
                 Hurt.deal(v, damage, new MythicDamage(DamageTypes.PLAYER_ATTACK, p, MythicType.DOOM, "After Hit").noKnockback());
-                Fx.dust(p.level(), v.position().add(0, 1, 0), 0x3BE05A, 1.2, 12, 0.3);
+                FxEntity.spawn(p.level(), v.position(), FxEntity.Kind.SLASH, 9, 1, 0x2BFF55).on(v);
             }
         });
     }
@@ -50,7 +49,7 @@ public final class Doom {
         ServerLevel l = p.level();
         Aim.Hit h = Aim.look(p, Cfg.d(P + "doom-beam.range"), 0.4);
         Fx.sound(l, p.position(), SoundEvents.WARDEN_SONIC_BOOM, 1, 1.5f);
-        Fx.line(p.getEyePosition().subtract(0, 0.35, 0).add(p.getLookAngle().scale(1.5)), h.at(), 0.2, x -> Fx.dust(l, x, 0x2BFF55, 1.6, 2, 0.04));
+        FxEntity.spawn(l, p.getEyePosition().add(p.getLookAngle().scale(1.1)).subtract(0, 0.35, 0), FxEntity.Kind.DOOM_BEAM, 20, 1, 0x2BFF55).to(h.at());
         if (h.entity() != null) Hurt.pierce(h.entity(), Cfg.d(P + "doom-beam.damage"), p, MythicType.DOOM, "Doom");
         return true;
     }
@@ -68,7 +67,7 @@ public final class Doom {
             if (!l.noCollision(c)) c.snapTo(p.getX(), p.getY(), p.getZ(), p.getYRot(), 0);
             c.setup(p, i, Cfg.ticks(P + "hell-answer-to-me.duration"), damage);
             l.addFreshEntity(c);
-            Fx.dust(l, c.position().add(0, 1, 0), 0x3BE05A, 2, 60, 0.6);
+            FxEntity.spawn(l, c.position(), FxEntity.Kind.DOOM_PORTAL, 32, 1.5, 0x2BFF55);
         }
         Fx.sound(l, p.position(), SoundEvents.EVOKER_PREPARE_SUMMON, 2, 0.5f);
         return true;
@@ -106,7 +105,7 @@ public final class Doom {
         final int appear = Cfg.ticks(P + "doomsday.planet-after"), crash = Cfg.ticks(P + "doomsday.crash-after"), after = Cfg.ticks(P + "doomsday.final-duration");
         final double height = Cfg.d(P + "doomsday.planet-height");
         ServerBossEvent bar;
-        PropEntity planet;
+        FxEntity planet;
         boolean crashed;
         int t;
 
@@ -115,6 +114,7 @@ public final class Doom {
             level = p.level();
             at = p.position();
             effects(crash, "doomsday.first");
+            FxEntity.spawn(level, at, FxEntity.Kind.DOOM_RISE, 90, 1, 0x2BFF55).on(p);
             Fx.sound(level, at, SoundEvents.WITHER_SPAWN, 4, 0.5f);
             Txt.broadcast(Txt.of(p.getScoreboardName() + " has called Doomsday.", MythicType.DOOM.color));
         }
@@ -154,10 +154,11 @@ public final class Doom {
                 }
                 bar.setProgress(Math.clamp((float) left / Math.max(1, crash - appear), 0, 1));
                 if (planet == null || planet.isRemoved()) {
-                    planet = PropEntity.spawn(level, planetPos(), new ItemStack(Registry.PLANET), (float) Cfg.d(P + "doomsday.planet-size"), MythicType.DOOM.color);
-                    planet.spin(0.4f);
+                    planet = FxEntity.spawn(level, planetPos(), FxEntity.Kind.PLANET, -1, Cfg.d(P + "doomsday.planet-size"), MythicType.DOOM.color);
                 }
                 planet.setPos(planetPos());
+                // Fire builds up around it as it falls.
+                planet.to(planet.position().add(0, Math.clamp(1 - (crash - t) / (Cfg.d(P + "doomsday.fall-seconds") * 20), 0, 1), 0));
             }
             if (t >= crash) impact();
             return false;
@@ -167,21 +168,10 @@ public final class Doom {
             crashed = true;
             clearSky();
             Vec3 c = at.add(0, 1, 0);
-            Fx.puff(level, c, ParticleTypes.EXPLOSION_EMITTER, 30, 8, 0);
+            FxEntity.spawn(level, at, FxEntity.Kind.DOOM_IMPACT, 70, 42, 0x2BFF55);
+            Fx.puff(level, c, ParticleTypes.EXPLOSION_EMITTER, 8, 6, 0);
             Fx.toAll(SoundEvents.GENERIC_EXPLODE.value(), 2, 0.5f);
-            Fx.bolt(level, c);
-            Sched.repeat(40, () -> true, k -> Fx.ring(c, k * 1.2, (int) (24 + k * 3.6), x -> {
-                Fx.dust(level, x, 0x46FF6A, 3, 1, 0.1);
-                if (k % 3 == 0) Fx.puff(level, x, ParticleTypes.LARGE_SMOKE, 1, 0.2, 0.02);
-            }), () -> { });
-            ItemStack[] rocks = {new ItemStack(Items.MAGMA_BLOCK), new ItemStack(Items.CRYING_OBSIDIAN), new ItemStack(Items.BLACKSTONE), new ItemStack(Items.VERDANT_FROGLIGHT)};
-            for (int i = 0; i < 40; i++) {
-                PropEntity r = PropEntity.spawn(level, c, rocks[i % rocks.length], 1 + level.random.nextFloat() * 2.5f, 0x46FF6A);
-                r.spin(10 + level.random.nextFloat() * 20);
-                double a = level.random.nextDouble() * Math.PI * 2, sp = 0.4 + level.random.nextDouble() * 1.1;
-                Vec3[] v = {new Vec3(Math.cos(a) * sp, 0.7 + level.random.nextDouble() * 0.9, Math.sin(a) * sp)};
-                Sched.repeat(60, r::isAlive, k -> { r.setPos(r.position().add(v[0])); v[0] = v[0].subtract(0, 0.06, 0); }, r::discard);
-            }
+            for (int i = 0; i < 6; i++) Fx.bolt(level, at.add(Math.cos(i * 1.047) * 12, 0, Math.sin(i * 1.047) * 12), 0x46FF6A, 1.6);
             Hurt.explode(level, c, Cfg.d(P + "doomsday.crash-power"), false, true, new MythicDamage(DamageTypes.PLAYER_EXPLOSION, user, MythicType.DOOM, "Doomsday").protectThings());
             effects(after, "doomsday.final");
             Txt.tell(user, Txt.of("The world has ended. You have " + after / 20 + " seconds.", MythicType.DOOM.color));

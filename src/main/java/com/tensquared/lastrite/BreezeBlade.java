@@ -23,13 +23,12 @@ public final class BreezeBlade {
         ServerLevel l = p.level();
         Vec3 c = p.position().add(0, 1, 0);
         Fx.sound(l, c, SoundEvents.BREEZE_SHOOT, 1, 1.2f);
-        Fx.puff(l, c, ParticleTypes.GUST, 1, 0, 0);
-        Fx.puff(l, c, ParticleTypes.CLOUD, 20, 0.4, 0.05);
+        Fx.puff(l, c, ParticleTypes.CLOUD, 6, 0.3, 0.05);
     }
 
     public static boolean dash(ServerPlayer p) {
         Move.dash(p, p.getLookAngle(), Cfg.d(P + "windy-dash.distance"), Cfg.d(P + "windy-dash.speed"));
-        wind(p);
+        trail(p, Cfg.d(P + "windy-dash.distance"));
         return true;
     }
 
@@ -39,6 +38,7 @@ public final class BreezeBlade {
         Move.launchUp(p, Cfg.d(P + "he-can-fly.height"));
         p.resetFallDistance();
         wind(p);
+        FxEntity.spawn(p.level(), p.position(), FxEntity.Kind.WIND_BURST, 24, 1, 0xBFE9FF);
         UUID id = p.getUUID();
         AIR_DASH.add(id);
         Net.changed();
@@ -51,7 +51,12 @@ public final class BreezeBlade {
     public static void airDash(ServerPlayer p) {
         AIR_DASH.remove(p.getUUID());
         Move.dash(p, p.getLookAngle(), Cfg.d(P + "he-can-fly.dash-distance"), Cfg.d(P + "windy-dash.speed"));
+        trail(p, Cfg.d(P + "he-can-fly.dash-distance"));
+    }
+
+    private static void trail(ServerPlayer p, double blocks) {
         wind(p);
+        FxEntity.spawn(p.level(), p.position(), FxEntity.Kind.WIND_DASH, 16, 1, 0xBFE9FF).to(p.position().add(p.getLookAngle().scale(blocks + 1)));
     }
 
     public static boolean tornado(ServerPlayer p) {
@@ -68,6 +73,7 @@ public final class BreezeBlade {
             e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, ticks, 0, true, false, false));
         }
         Fx.sound(l, c, SoundEvents.BREEZE_WIND_CHARGE_BURST, 2, 0.6f);
+        FxEntity.spawn(l, c, FxEntity.Kind.TORNADO, ticks + 8, height, 0xBFE9FF);
         Sched.repeat(ticks, () -> true, t -> {
             double f = (t + 1.0) / ticks;
             caught.entrySet().removeIf(en -> {
@@ -81,12 +87,6 @@ public final class BreezeBlade {
                 e.resetFallDistance();
                 return false;
             });
-            for (int i = 0; i < 14; i++) {
-                double h = height * i / 14.0, a = t * 0.5 + i * 0.9, r = 1 + h * 0.3;
-                Vec3 x = c.add(Math.cos(a) * r, h, Math.sin(a) * r);
-                Fx.puff(l, x, ParticleTypes.CLOUD, 1, 0.05, 0);
-                if (i % 4 == 0) Fx.puff(l, x, ParticleTypes.SMALL_GUST, 1, 0, 0);
-            }
             if (t % 10 == 0) Fx.sound(l, c, SoundEvents.BREEZE_WHIRL, 2, 0.8f);
         }, () -> {
             for (LivingEntity e : caught.keySet()) {
