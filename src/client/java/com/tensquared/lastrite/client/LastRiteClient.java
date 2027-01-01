@@ -13,6 +13,7 @@ import net.minecraft.nbt.CompoundTag;
 
 public final class LastRiteClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
+        Glow.init();
         EntityRendererRegistry.register(Registry.PROP, PropRenderer::new);
         EntityRendererRegistry.register(Registry.FX, FxRenderer::new);
         EntityRendererRegistry.register(Registry.CLONE, CloneRenderer::new);

@@ -1,5 +1,0 @@
-net.minecraft.client.renderer.rendertype.RenderSetup
-net.minecraft.client.renderer.rendertype.RenderSetup$RenderSetupBuilder
-com.mojang.blaze3d.pipeline.RenderPipeline
-com.mojang.blaze3d.pipeline.RenderPipeline$Builder
-com.mojang.blaze3d.pipeline.BlendFunction
