@@ -56,9 +56,9 @@ for k, w in enumerate(WID):
     c = np.array([x, y, 8]) + d * L / 2; path.append((c, d, r, ang, w))
     thick = (1.5 if k < 5 else 1.25 if k < 9 else 1) + (.03 if k % 2 else 0)
     shift = (2.5 - w) / 2  # the tip narrows toward the cutting edge
-    M.add(f'blade_{k}', 'blade', c + r * shift, (w, L + .5, thick), (0, 0, ang), blade, 'blade', tag={'id': k})
-    M.add(f'edge_{k}', 'edge', c + r * 1.75, (1.5, L + .42, .5 + (.02 if k % 2 else 0)), (0, 0, ang), edge, 'blade', tag={'side': 'edge'})
-    if k < 10: M.add(f'spine_{k}', 'spine', c + r * (shift - w / 2 - .2), (.5, L + .34, .9 + (.03 if k % 2 else 0)), (0, 0, ang), spine, 'blade')
+    M.add(f'blade_{k}', 'blade', c + r * shift, (w, L + .5, thick), (0, 0, ang), blade, 'blade', tag={'id': k}, faces=['north', 'south', 'west', 'east'] + (['up'] if k > 5 else []))
+    M.add(f'edge_{k}', 'edge', c + r * 1.75, (1.5, L + .42, .5 + (.02 if k % 2 else 0)), (0, 0, ang), edge, 'blade', tag={'side': 'edge'}, faces=['north', 'south', 'west', 'east'] + (['down'] if k == 0 else []))
+    if k < 10: M.add(f'spine_{k}', 'spine', c + r * (shift - w / 2 - .2), (.5, L + .34, .9 + (.03 if k % 2 else 0)), (0, 0, ang), spine, 'blade', faces=['north', 'south', 'west', 'east'] + (['up'] if k == 9 else []))
     if k < 9: M.add(f'fuller_{k}', 'fuller', c + r * (shift - .15), (.5, L + .5, thick + .16 + (.02 if k % 2 else 0)), (0, 0, ang), fuller, 'glow', glow=15, faces=['north', 'south'])
     x, y = x + d[0] * L, y + d[1] * L; ang += 1.0 + k * .55
 for k, (w, off, ln) in enumerate([(1.5, 1.4, 1.8), (1, 1.45, 1.6), (.5, 1.5, 1.5)]):  # the point, one thinner sliver at a time
