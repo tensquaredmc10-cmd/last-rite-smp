@@ -162,7 +162,7 @@ public final class GameTest implements FabricClientGameTest {
             new Shot(FxEntity.Kind.ODIN, 0, 200, 8, 0x5FB8FF, 45, 16, 0, -8, 0, 0, 0, true), new Shot(FxEntity.Kind.FIRE_WINGS, 0, 200, 1, 0xFF7A1F, 30, 5, 0, 0, 0, 0, 0, true),
             new Shot(FxEntity.Kind.FIRE_LANCE, 1.5, 18, 1, 0xFF7A1F, 7, 8, 0, 3, 11, 0, 0, false), new Shot(FxEntity.Kind.FIRE_BLAST, 1, 22, 2, 0xFF7A1F, 7, 10, 0, 0, 0, 0, 0, false),
             new Shot(FxEntity.Kind.IRON, 0, 200, 1, 0xD8404A, 18, 4, 0, 10, 0, 0, 0, true), new Shot(FxEntity.Kind.SMASH, 0, 34, 5, 0xD8404A, 9, 10, 3, 20, 0, 0, 0, false),
-            new Shot(FxEntity.Kind.EXECUTOR, 0, 22, 1, 0xD8404A, 6, 7, 0, -12, 0, 0, 0, false), new Shot(FxEntity.Kind.SLASH, 0, 9, 1, 0x2BFF55, 3, 4, 0, 5, 0, 0, 0, true),
+            new Shot(FxEntity.Kind.EXECUTOR, 0, 22, 1, 0xD8404A, 9, 7, 0, -12, 0, 0, 0, false), new Shot(FxEntity.Kind.SLASH, 0, 9, 1, 0x2BFF55, 3, 4, 0, 5, 0, 0, 0, true),
             new Shot(FxEntity.Kind.DOOM_BEAM, 1.5, 20, 1, 0x2BFF55, 8, 8, 0, 3, 11, 0, 0, false), new Shot(FxEntity.Kind.DOOM_PORTAL, 0, 32, 1.5, 0x2BFF55, 14, 5, 0, 5, 0, 0, 0, true),
             new Shot(FxEntity.Kind.DOOM_RISE, 0, 90, 1, 0x2BFF55, 30, 13, 0, -15, 0, 0, 0, true), new Shot(FxEntity.Kind.PLANET, 45, -1, 30, 0x2BFF55, 70, 42, 0, -38, 0, 0, 0, false),
             new Shot(FxEntity.Kind.PLANET, 34, -1, 30, 0x2BFF55, 70, 40, 0, -38, 0, 0.9, 0, false), new Shot(FxEntity.Kind.DOOM_IMPACT, 0, 70, 42, 0x2BFF55, 14, 38, 2, -10, 0, 0, 0, false),

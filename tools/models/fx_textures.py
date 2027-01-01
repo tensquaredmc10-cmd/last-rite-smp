@@ -77,7 +77,20 @@ for i in range(13):
         if t < L * .5 and 0 <= px + 1 < 64: C[int(py), min(63, int(px + 1))] = max(C[int(py), min(63, int(px + 1))], .6 - t / 60)
 save('crack', (255 * step(C, 6)[..., None]).repeat(3, 2).astype(int))
 R = np.hypot(*(np.array(grid(32)) - .5)) * 2; save('star', (255 * step(np.clip(1 - R, 0, 1) ** 1.6, 8)[..., None]).repeat(3, 2).astype(int))
-# the headsman's axe for Executor
-yy, xx = np.mgrid[0:32, 0:32]; X, Y = np.abs(xx - 15.5), yy; A = np.zeros((32, 32)); A[(X < 1.2) & (Y > 1)] = .5
-blade = (X > 2) & (X < 14) & (np.abs(Y - 20) < 4 + X * .55) & (np.hypot(X - 2, Y - 20) < 12.4); A[blade] = .55 + .3 * (X[blade] / 14); A[blade & (np.hypot(X - 2, Y - 20) > 10.6)] = 1; save('axe', ramp(A, ['000000', '3a0808', '6e1014', 'a81c20', 'e8483c', 'ffd8b8']))
+# the headsman's axe for Executor: one solid sprite, and one of only the parts that glow
+from PIL import Image as _I
+ax, gl = np.zeros((64, 64, 4), np.uint8), np.zeros((64, 64, 4), np.uint8); gl[..., 3] = 255
+def rgb(h): return [int(h[i:i + 2], 16) for i in (0, 2, 4)] + [255]
+for y in range(64):
+    for x in range(64):
+        n = (x * 7 + y * 13 + x * y) % 5; d = x - 34; q = np.hypot(x - 29, y - 19)
+        if 30 <= x <= 33 and y >= 4: ax[y, x] = rgb(['2a1414', '4a2420', '6a342a', '341a18'][x - 30] if (y // 3 + x) % 4 else '8a6a3a')
+        if 0 <= d and abs(y - 19) < 5 + (d / 20) ** 1.7 * 15 and q < 26:
+            edge = 26 - q; ax[y, x] = rgb('fff0dc' if edge < 1.3 else 'd8c8c0' if edge < 3 else 'a89898' if edge < 5 else ['4a4248', '544a50', '5e5258', '443c42', '4e464c'][n])
+            if edge < 3: gl[y, x] = rgb('ff7a58' if edge < 1.3 else 'a02820')
+            if 8 <= d <= 14 and (abs(abs(y - 19) - (d - 8)) < 1 or (d == 11 and abs(y - 19) < 9)): ax[y, x] = rgb('e02a24'); gl[y, x] = rgb('ff3a2a')
+        if 19 <= x < 30 and abs(y - 19) < (x - 18) * .5: ax[y, x] = rgb(['6a5e64', '5a5056', '7a6c70', '564c52', '62585e'][n])
+        if 28 <= x <= 35 and 12 <= y <= 26: ax[y, x] = rgb('b08a48' if y in (12, 26) or x in (28, 35) else '3a3036')
+        if 30 <= x <= 33 and 17 <= y <= 21: ax[y, x] = rgb('ff4a34'); gl[y, x] = rgb('ff5a3a')
+_I.fromarray(ax).save(os.path.join(OUT, 'axe.png')); _I.fromarray(gl).save(os.path.join(OUT, 'axe_glow.png'))
 print('textures:', len(os.listdir(OUT)))

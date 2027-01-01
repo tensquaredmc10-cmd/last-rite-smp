@@ -214,12 +214,13 @@ public final class FxRenderer extends EntityRenderer<FxEntity, FxRenderer.State>
     private static void blackHole(State s, PoseStack p, SubmitNodeCollector o, float t, CameraRenderState cam) {
         float left = s.life - t, k = out(t / 12) * Math.min(1, left / 5f + .25f), R = s.size * k;
         // arms of dust dragged in from the whole radius
-        sheer(o, p, "void", m -> { for (int i = 0; i < 6; i++) { double st = i * Math.PI / 3, wob = i; m.ribbon(g -> { double r = R * 1.2 + (19 - R) * (1 - g) * (1 - g), an = st + g * 5.2 + t * .1; return v(Math.cos(an) * r, -4 * (1 - g) * (1 - g) + Math.sin(g * 9 + wob) * .25, Math.sin(an) * r); }, g -> v(0, .5 * (1 - g) + .1, 0), 40, 5, -t * .06f, (u, w) -> fade(0xFFFFFF, k * u * .8f)); } });
+        sheer(o, p, "void", m -> { for (int i = 0; i < 6; i++) { double st = i * Math.PI / 3, wob = i; m.ribbon(g -> { double r = R * 1.2 + (13 - R) * (1 - g) * (1 - g), an = st + g * 5.2 + t * .1; return v(Math.cos(an) * r, -2.6 * (1 - g) * (1 - g) + Math.sin(g * 9 + wob) * .25, Math.sin(an) * r); }, g -> v(0, .5 * (1 - g) + .1, 0), 40, 5, -t * .06f, (u, w) -> fade(0xFFFFFF, k * u * .8f)); } });
         light(o, p, "star", m -> m.flat(20 * k, -3.9f, 0, fade(0x4A14A0, .6f * k)));
         light(o, p, "sigil_void", m -> m.flat(9 * k, -3.85f, -t * .03f, fade(0x8A35FF, .8f * k)));
         solid(o, p, "white", m -> m.sphere(R, 14, 1, 1, 0, 0, (u, w) -> 0xFF000000));
-        p.pushPose(); p.mulPose(Axis.ZP.rotationDegrees(16)); p.mulPose(Axis.XP.rotationDegrees(-12));
-        light(o, p, "disk", m -> { for (int i = 0; i < 3; i++) { m.disk(R * 1.22f, R * (2.5f + i * .6f), 56, (i - 1) * .05f * R, 3, t * (.05f - i * .012f), fade(0xFFFFFF, k), fade(0xC080FF, k * .7f)); } });
+        p.pushPose(); p.mulPose(cam.orientation); p.mulPose(Axis.ZP.rotationDegrees(14)); p.mulPose(Axis.XP.rotationDegrees(17));
+        light(o, p, "disk", m -> { for (int i = 0; i < 3; i++) { m.disk(R * 1.16f, R * (2.3f + i * .75f), 56, (i - 1) * .05f * R, 3, t * (.05f - i * .012f), fade(0xFFFFFF, k), fade(0xC080FF, k * .7f)); } });
+        light(o, p, "white", m -> { m.disk(R * 1.14f, R * 2.1f, 56, 0, 1, 0, fade(0xFFD9C8, k * .85f), fade(0x6A20C0, 0)); m.disk(R * 1.5f, R * 4.2f, 56, 0, 1, 0, fade(0x7A30D8, k * .5f), fade(0x200050, 0)); });
         p.popPose();
         // light bent over the top of it, always facing you
         p.pushPose(); p.mulPose(cam.orientation); p.mulPose(Axis.XP.rotationDegrees(90));
@@ -292,7 +293,7 @@ public final class FxRenderer extends EntityRenderer<FxEntity, FxRenderer.State>
 
     private static void fireBlast(State s, PoseStack p, SubmitNodeCollector o, float t, float f) {
         float r = (1.2f + s.size * 1.5f) * out(f * 1.5f), a = 1 - f;
-        light(o, p, "white", m -> m.sphere(r * .7f * (1 - f), 8, 1, 1, 0, 0, (u, w) -> fade(0xFFF0B8, a)));
+        light(o, p, "fire_glow", m -> m.sphere(r * .75f, 10, 3, 2, -t * .05f, t * .09f, (u, w) -> fade(0xFFE0A0, a)));
         light(o, p, "fire_glow", m -> m.sphere(r, 10, 4, 2, t * .02f, t * .06f, (u, w) -> fade(0xFFFFFF, a)));
         sheer(o, p, "fire", m -> { m.sphere(r * 1.12f, 10, 3, 2, -t * .02f, t * .08f, (u, w) -> fade(0xFFFFFF, a * .8f)); Random q = new Random(s.seed); for (int i = 0; i < 18; i++) { Vector3f d = ball(1, q.nextFloat(), q.nextFloat() * .7f); m.shard(new Vector3f(d).mul(r * .8f), new Vector3f(d).mul(r * (1.3f + q.nextFloat() * .7f)), .2f * a + .03f, fade(0xFFFFFF, a), fade(0xFFC080, a)); } });
         rings(p, o, f, r * 2, 0xFF7A1F, 2);
@@ -335,11 +336,16 @@ public final class FxRenderer extends EntityRenderer<FxEntity, FxRenderer.State>
     }
 
     private static void executor(State s, PoseStack p, SubmitNodeCollector o, float t, float f, CameraRenderState cam) {
-        float fall = Math.clamp((t - 3) / 4, 0f, 1f), y = 5.6f - 4.4f * fall * fall, a = Math.min(1, t / 3) * (1 - Math.max(0, f - .6f) / .4f);
-        p.pushPose(); Vector3f e = cam.orientation.getEulerAnglesYXZ(new Vector3f()); p.mulPose(Axis.YP.rotation(e.y));
-        p.pushPose(); p.translate(0, y, 0);
-        for (int k = 0; k < 3; k++) { int kk = k; p.pushPose(); p.translate(0, k * .5 * fall, -k * .05); light(o, p, "axe", m -> m.card(2.3f, 2.3f, 1.2f, fade(0xD8A8A0, a * (kk == 0 ? .8f : .22f)))); p.popPose(); }
-        p.popPose(); p.popPose();
+        float fall = Math.clamp((t - 4) / 3, 0f, 1f), sw = fall * fall, a = Math.min(1, t / 3) * (1 - Math.max(0, f - .6f) / .4f);
+        p.pushPose(); Vector3f e = cam.orientation.getEulerAnglesYXZ(new Vector3f()); p.mulPose(Axis.YP.rotation(e.y)); p.translate(-3.1, 1.9, 0); p.scale(a, a, a);
+        // a solid headsman's axe chopping down, with the swing burning behind it
+        for (int k = 0; k < 7; k++) {
+            float turn = 38 - 124 * Math.max(0, sw - k * .07f * fall); int kk = k; p.pushPose(); p.mulPose(Axis.ZP.rotationDegrees(turn));
+            if (k == 0) { solid(o, p, "axe", m -> { for (int i = -4; i <= 4; i++) { m.at(i * .025f); m.card(2.1f, 2.1f, 2f, 0xFFFFFFFF); } m.at(0); }); light(o, p, "axe_glow", m -> { m.at(.13f); m.card(2.1f, 2.1f, 2f, fade(0xFFFFFF, a)); m.at(-.13f); m.card(2.1f, 2.1f, 2f, fade(0xFFFFFF, a)); m.at(0); }); }
+            else if (fall > 0 && fall < 1 || t < 10) light(o, p, "axe_glow", m -> m.card(2.1f, 2.1f, 2f, fade(0xFF5040, a * (1 - kk / 7f) * fall)));
+            p.popPose();
+        }
+        p.popPose();
         if (fall >= 1) { rings(p, o, (t - 7) / (s.life - 7), 4, 0xFF3030, 2); light(o, p, "crack", m -> m.flat(2.6f, .06f, 0, fade(0xFF3A2A, a))); }
     }
 

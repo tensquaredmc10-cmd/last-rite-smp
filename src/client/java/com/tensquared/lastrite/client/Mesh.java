@@ -68,7 +68,12 @@ final class Mesh {
     }
 
     /** A picture facing up in the current pose's x-y plane. */
-    void card(float w, float h, float y, int c) { quad(v(-w, y + h, 0), v(w, y + h, 0), v(w, y - h, 0), v(-w, y - h, 0), 0, 0, 1, 1, c, c); }
+    private float depth;
+
+    /** How far forward the next cards sit, for stacking them into something thick. */
+    void at(float z) { depth = z; }
+
+    void card(float w, float h, float y, int c) { float z = depth; quad(v(-w, y + h, z), v(w, y + h, z), v(w, y - h, z), v(-w, y - h, z), 0, 0, 1, 1, c, c); }
 
     void sphere(float r, int n, float uRepeat, float vRepeat, float uShift, float vShift, Shade shade) {
         for (int j = 0; j < n; j++) for (int i = 0; i < n * 2; i++) {
