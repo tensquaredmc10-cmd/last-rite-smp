@@ -2,3 +2,18 @@ name: LastRiteSMP
 version: '${version}'
 main: com.tensquared.lastrite.LastRite
 api-version: '1.21.11'
+description: Six one-of-a-kind mythic weapons forged in rituals everyone can raid.
+commands:
+  mythics:
+    description: See every mythic, its recipe, kills and owner
+  keybinds:
+    description: Choose the keys for your mythic abilities
+    aliases: [keybind]
+  lastrite:
+    description: Admin commands
+    aliases: [lr]
+    permission: lastrite.admin
+permissions:
+  lastrite.admin:
+    description: Use /lastrite and see duplicate warnings
+    default: op
