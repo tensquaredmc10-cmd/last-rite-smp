@@ -28,7 +28,7 @@ public final class AbilityHud {
         var list = t.abilities();
         int x = g.guiWidth() - W - 5, y = bottom - list.size() * (H + 1) - 11, c = 0xFF000000 | t.color;
         String kills = ClientState.weapon(t).getIntOr("kills", 0) + " kills";
-        g.drawString(f, t.display + (h == Binds.Hand.OFF ? " (offhand)" : ""), x, y, c, true);
+        g.drawString(f, t.display + (h == Binds.Hand.OFF ? " (off)" : ""), x, y, c, true);
         g.drawString(f, kills, x + W - f.width(kills), y, 0xFFB0B0B0, true);
         int top = y;
         y += 11;

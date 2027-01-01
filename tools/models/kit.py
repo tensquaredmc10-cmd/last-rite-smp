@@ -190,10 +190,45 @@ def ramp(cols, t):
 def noise(*k):
     v = math.sin(sum(a * b for a, b in zip(k, (127.1, 311.7, 74.7, 53.3)))) * 43758.5453; return v - math.floor(v)
 def rgba(c, a=255): return [int(max(0, min(255, v))) for v in c] + [int(a)]
-def hold(vanilla_r, vanilla_t, vanilla_s, scale, grip, lean=45):
-    """Puts our grip exactly where a vanilla sword's grip sits, pointing the same way."""
-    def R(r): x, y, z = (rot([r[0], 0, 0]), rot([0, r[1], 0]), rot([0, 0, r[2]])); return x @ y @ z
-    g = R(vanilla_r) @ (np.array([-4.6, -4.6, 0]) * vanilla_s) + np.array(vanilla_t)
-    r = [vanilla_r[0], vanilla_r[1], vanilla_r[2] - lean]
-    t = g - R(r) @ ((np.array(grip) - 8) * scale)
-    return {'rotation': r, 'translation': [round(float(v), 3) for v in t], 'scale': [scale] * 3}
+def rxyz(r): return rot([r[0], 0, 0]) @ rot([0, r[1], 0]) @ rot([0, 0, r[2]])  # Minecraft's order for display settings
+
+def place(grip, at, r, scale):
+    """Display settings that put the grip point at a given spot (in 1/16 blocks from the hand)."""
+    t = np.array(at, float) - rxyz(r) @ ((np.array(grip, float) - 8) * scale)
+    return {'rotation': [round(float(v), 2) for v in r], 'translation': [round(float(v), 3) for v in t], 'scale': [scale] * 3}
+
+def xyz(M):
+    y = math.asin(max(-1, min(1, M[0, 2]))); return [math.degrees(math.atan2(-M[1, 2], M[2, 2])), math.degrees(y), math.degrees(math.atan2(-M[0, 1], M[0, 0]))]
+
+def hands(grip, at, yaw, lean, twist, roll, scale):
+    """Right and left hand settings for one pose: the left is a true mirror image of the right."""
+    R = rot([0, 0, roll]) @ rot([0, yaw, 0]) @ rot([0, 0, lean]) @ rot([0, twist, 0])
+    right = place(grip, at, xyz(R), scale)
+    L = np.diag([-1, 1, 1]) @ R @ np.diag([1, 1, -1]); e = place(grip, (-at[0], at[1], at[2]), xyz(L), scale)
+    # Minecraft flips x movement and y/z turning for the left hand by itself, so undo that here
+    return right, {'rotation': [e['rotation'][0], -e['rotation'][1], -e['rotation'][2]], 'translation': [-e['translation'][0], *e['translation'][1:]], 'scale': e['scale']}
+
+def first_person(m, d, leftside=False, size=(854, 480)):
+    """What the player sees, using Minecraft's own hand position and 70 degree view."""
+    r, t, s = list(d['rotation']), np.array(d['translation'], float), d['scale'][0]
+    if leftside: r = [r[0], -r[1], -r[2]]; t = t * [-1, 1, 1]
+    R = rxyz(r); base = np.array([-.56 if leftside else .56, -.52, -.72]) + t / 16
+    W, H = size; f = H / 2 / math.tan(math.radians(35)); img = np.zeros((H, W, 3)); img[:] = (120, 150, 190); img[H // 2:] = (88, 120, 70); dep = np.full((H, W), 1e9)
+    q = []
+    for b in m.boxes:
+        for face in b.faces:
+            P = base + ((b.world(face) - 8) * s / 16) @ R.T; n = R @ (rot(b.r)[:, FACES[face][0]] * FACES[face][1])
+            if (P[:, 2] > -.05).any() or n @ P.mean(0) >= 0: continue
+            q.append((b, face, P))
+    for b, face, P in sorted(q, key=lambda k: (bool(m.tex[k[0].tex].get('soft')), k[2].mean(0)[2])):
+        x, y = W / 2 + P[:, 0] / -P[:, 2] * f, H / 2 - P[:, 1] / -P[:, 2] * f
+        x0, x1, y0, y1 = int(max(0, x.min())), int(min(W - 1, x.max() + 1)), int(max(0, y.min())), int(min(H - 1, y.max() + 1))
+        if x1 <= x0 or y1 <= y0: continue
+        gx, gy = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5); M = np.array([[x[1] - x[0], x[3] - x[0]], [y[1] - y[0], y[3] - y[0]]])
+        if abs(np.linalg.det(M)) < 1e-6: continue
+        I = np.linalg.inv(M); u = I[0, 0] * (gx - x[0]) + I[0, 1] * (gy - y[0]); v = I[1, 0] * (gx - x[0]) + I[1, 1] * (gy - y[0])
+        z = -(P[0, 2] + u * (P[1, 2] - P[0, 2]) + v * (P[3, 2] - P[0, 2])); ok = (u >= -.02) & (u < 1.02) & (v >= -.02) & (v < 1.02) & (z < dep[y0:y1, x0:x1])
+        X, Y, w, h = b.uv[face]; c = m.tex[b.tex]['img'][0][np.clip((Y + v * h).astype(int), Y, Y + h - 1), np.clip((X + u * w).astype(int), X, X + w - 1)].astype(float)
+        al = c[..., 3:] / 255 * ok[..., None]; sl = img[y0:y1, x0:x1]; sl[:] = sl * (1 - al) + c[..., :3] * (1 if b.glow else .85) * al
+        if not m.tex[b.tex].get('soft'): dd = dep[y0:y1, x0:x1]; k = ok & (c[..., 3] > 127); dd[k] = z[k]
+    im = Image.fromarray(img.clip(0, 255).astype(np.uint8)); ImageDraw.Draw(im).text((W / 2 - 3, H / 2 - 6), '+', fill='white'); return im

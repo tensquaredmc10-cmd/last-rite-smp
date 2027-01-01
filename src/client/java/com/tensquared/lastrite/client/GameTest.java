@@ -123,11 +123,15 @@ public final class GameTest implements FabricClientGameTest {
             run(p -> p.getInventory().setSelectedSlot(4)); ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(4));
             String[] side = {"front", "side", "back"};
             for (int i = 0; i < 3; i++) {
-                int yaw = 180 + i * 90;
-                run(p -> { PropEntity e = PropEntity.spawn(p.level(), new Vec3(0.5, Y + 1.65, 2.9), com.tensquared.lastrite.Registry.picture(t), 1.25f, t.color); e.spin(0); e.setYRot(yaw); });
+                int yaw = i * 90;
+                run(p -> { PropEntity e = PropEntity.spawn(p.level(), new Vec3(0.5, Y + 1.62, 2.9), com.tensquared.lastrite.Registry.picture(t), 2f, t.color); e.spin(0); e.setYRot(yaw); });
                 ctx.waitTicks(12); shot(n + side[i]); cmd("kill @e[type=!player]"); ctx.waitTicks(3);
             }
-            run(p -> p.getInventory().setSelectedSlot(0)); ctx.runOnClient(mc -> { mc.options.hideGui = false; mc.player.getInventory().setSelectedSlot(0); });
+            for (int i = 0; i < 3; i++) {
+                cmd("summon mannequin 0.5 -60 2.9 {Rotation:[" + new int[]{180, 90, 235}[i] + "f,0f],hide_description:1b,equipment:{mainhand:{id:\"lastrite:" + t.path() + "\",count:1}}}");
+                ctx.waitTicks(12); shot(n + new String[]{"worn_front", "worn_side", "worn_angle"}[i]); cmd("kill @e[type=!player]"); ctx.waitTicks(25);
+            }
+            run(p -> p.getInventory().setSelectedSlot(0)); ctx.runOnClient(mc -> { mc.options.hideGui = false; mc.gui.getChat().clearMessages(true); mc.player.getInventory().setSelectedSlot(0); });
             ctx.waitTicks(20); shot(n + "first_person");
             ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK)); ctx.waitTicks(8); shot(n + "third_person_back");
             ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT)); ctx.waitTicks(8); shot(n + "third_person_front");

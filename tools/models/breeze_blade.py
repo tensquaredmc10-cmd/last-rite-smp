@@ -114,12 +114,15 @@ for s in range(2):
         M.add(f'wind_{s}_{i}', 'wind', (A + B) / 2, (round(ln * 2 + .9) / 2, 1.5 if 5 < i < 30 else 1, .02), euler(np.array([X, Y, Z]).T), wind, 'wind', glow=12, faces=['north', 'south'], tag={'p': i / N, 'n': N})
 
 GRIP = (8, -7.5, 8)
+import os
+FPV = eval(os.environ.get('FPV', '(-22, 222, 26, 3, -3, -4, .46)'))  # lean, twist, roll, position, size
+TPT = 180  # cutting edge forward
+FPR, FPL = hands(GRIP, FPV[3:6], -90, FPV[0], FPV[1], FPV[2], FPV[6])
+TPR, TPL = hands(GRIP, (0, .5, -3.4), -90, 10, TPT, 0, .62)
 M.display = {
-    'thirdperson_righthand': hold([0, -90, 55], [0, 4, .5], .85, .62, GRIP), 'thirdperson_lefthand': hold([0, 90, -55], [0, 4, .5], .85, .62, GRIP, -45),
-    'firstperson_righthand': hold([0, -90, 25], [1.13, 3.2, 1.13], .68, .5, GRIP), 'firstperson_lefthand': hold([0, 90, -25], [1.13, 3.2, 1.13], .68, .5, GRIP, -45),
+    'thirdperson_righthand': TPR, 'thirdperson_lefthand': TPL, 'firstperson_righthand': FPR, 'firstperson_lefthand': FPL,
     'gui': {'rotation': [12, -20, -45], 'translation': [-.8, -.8, 0], 'scale': [.47] * 3}, 'ground': {'rotation': [0, 0, 0], 'translation': [0, 3, 0], 'scale': [.45] * 3},
     'fixed': {'rotation': [0, 180, 0], 'translation': [0, .5, 0], 'scale': [.5] * 3}, 'head': {'rotation': [0, 0, 0], 'translation': [0, 12, 0], 'scale': [.6] * 3}}
-# a left hand mirrors the lean, so the vanilla grip point is mirrored too
 for b in M.boxes: b.c[1] -= 3; b.f[1] -= 3; b.t[1] -= 3  # keep everything inside Minecraft's size limit
 if __name__ == '__main__':
     M.unwrap(); bad = M.check(); print(len(M.boxes), 'parts;', {k: f"{T['used']}/{T['size']}" for k, T in M.tex.items()}); print('\n'.join(bad) or 'no problems found')
