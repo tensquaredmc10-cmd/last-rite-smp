@@ -10,7 +10,7 @@ import net.minecraft.client.gui.GuiGraphics;
 
 /** Bottom right corner: every ability of the held weapons, its key and how long until it is ready. */
 public final class AbilityHud {
-    private static final int W = 128, H = 13;
+    private static final int W = 148, H = 13;
 
     private AbilityHud() {}
 
@@ -18,7 +18,8 @@ public final class AbilityHud {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.player.isSpectator()) return;
         MythicType main = ClientState.main(mc.player), off = ClientState.off(mc.player);
-        int y = g.guiHeight() - 6;
+        // On small screens, sit above the hotbar instead of on top of it.
+        int y = g.guiHeight() - (g.guiWidth() - W - 5 < g.guiWidth() / 2 + 122 ? 52 : 6);
         if (off != null) y = weapon(g, mc.font, off, Binds.Hand.OFF, y) - 4;
         if (main != null) weapon(g, mc.font, main, Binds.Hand.MAIN, y);
     }

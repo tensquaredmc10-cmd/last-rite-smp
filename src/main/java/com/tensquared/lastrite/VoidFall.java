@@ -56,7 +56,7 @@ public final class VoidFall {
         if (!h.hit()) { Txt.bar(p, "Nothing in range", Txt.RED); return false; }
         ServerLevel l = p.level();
         Fx.sound(l, p.position(), SoundEvents.ENDERMAN_TELEPORT, 1, 0.6f);
-        Fx.line(p.getEyePosition().subtract(0, 0.3, 0), h.at(), 0.4, x -> Fx.dust(l, x, 0x7A2BE0, 1, 1, 0.02));
+        Fx.line(p.getEyePosition().subtract(0, 0.4, 0).add(p.getLookAngle().scale(1.5)), h.at(), 0.4, x -> Fx.dust(l, x, 0x7A2BE0, 1, 1, 0.02));
         double speed = Cfg.d(P + "void-pull.speed");
         boolean[] done = new boolean[1];
         Sched.repeat(40, () -> !done[0] && p.isAlive() && !p.hasDisconnected() && p.level() == l, t -> {
@@ -84,7 +84,8 @@ public final class VoidFall {
                 Move.push(e, e.getDeltaMovement().scale(0.6).add(d.normalize().scale(strength)));
                 if (e instanceof LivingEntity v) Kills.tag(v, p, MythicType.VOID_FALL, "Black Hole");
             }
-            Fx.dust(l, c, 0x0A0014, 4, 12, 0.5);
+            // The dark core floats above the user, so it never covers their view.
+            Fx.dust(l, c.add(0, 4, 0), 0x0A0014, 4, 12, 0.5);
             for (int i = 0; i < 3; i++)
                 Fx.ring(c, radius * (1 - ((t * 0.04 + i / 3.0) % 1)), 24, x -> Fx.dust(l, x.add(0, Math.sin(t * 0.2) * 0.5, 0), 0x8A35FF, 1.3, 1, 0.05));
             if (t % 15 == 0) Fx.sound(l, c, SoundEvents.BEACON_AMBIENT, 3, 0.5f);

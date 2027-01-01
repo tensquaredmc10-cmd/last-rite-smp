@@ -51,7 +51,7 @@ public final class GameTest implements FabricClientGameTest {
     private void arena(MythicType t) {
         cmd("kill @e[type=!player]");
         cmd("effect clear @a");
-        cmd("fill -24 -60 -24 24 -40 24 air");
+        for (int y = -60; y < -36; y += 12) cmd("fill -24 " + y + " -24 24 " + (y + 11) + " 24 air");
         cmd("fill -24 -61 -24 24 -61 24 grass_block");
         cmd("tp @p 0.5 " + Y + " 0.5 0 0");
         cmd("clear @p");
@@ -95,8 +95,9 @@ public final class GameTest implements FabricClientGameTest {
         try (TestSingleplayerContext sp = ctx.worldBuilder().adjustSettings(x -> { x.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE); x.setAllowCommands(true); }).create()) {
             s = sp.getServer();
             sp.getClientWorld().waitForChunksRender();
-            cmd("gamemode survival @p"); cmd("time set noon"); cmd("gamerule advance_time false"); cmd("gamerule spawn_mobs false"); cmd("gamerule natural_health_regeneration false"); cmd("lastrite testmode true");
+            cmd("gamemode survival @p"); cmd("time set noon"); cmd("gamerule send_command_feedback false"); cmd("gamerule show_advancement_messages false"); cmd("gamerule advance_time false"); cmd("gamerule spawn_mobs false"); cmd("gamerule natural_health_regeneration false"); cmd("lastrite testmode true");
             section("ownership", this::ownership);
+            section("storage", this::storage);
             section("breeze", this::breeze);
             section("void", this::voidFall);
             section("thunder", this::thunder);
@@ -148,6 +149,40 @@ public final class GameTest implements FabricClientGameTest {
         cmd("lastrite testmode true");
     }
 
+    /** Changes one value in the config file and reloads it. */
+    private void config(String from, String to) {
+        try { Path f = Path.of("config/lastrite.json5"); String t = Files.readString(f); check("config has " + from, t.contains(from), "file"); Files.writeString(f, t.replace(from, to)); }
+        catch (java.io.IOException e) { throw new RuntimeException(e); }
+        cmd("lastrite reload");
+    }
+
+    private int inChest() {
+        return on(p -> { var c = (net.minecraft.world.Container) p.level().getBlockEntity(new BlockPos(2, Y, 2)); int[] n = {0}; for (int i = 0; i < c.getContainerSize(); i++) Guardian.find(c.getItem(i), x -> n[0]++); return n[0]; });
+    }
+
+    private void storage() {
+        arena(MythicType.DOOM);
+        cmd("setblock 2 -60 2 chest"); ctx.waitTicks(2);
+        java.util.function.Consumer<ServerPlayer> open = p -> p.openMenu(p.level().getBlockState(new BlockPos(2, Y, 2)).getMenuProvider(p.level(), new BlockPos(2, Y, 2)));
+        run(p -> ((net.minecraft.world.Container) p.level().getBlockEntity(new BlockPos(2, Y, 2))).setItem(0, p.getInventory().getItem(0).copy()));
+        run(open); ctx.waitTicks(3);
+        check("a copy in a chest is removed when opened", inChest() == 0 && count(MythicType.DOOM) == 1, inChest());
+        run(ServerPlayer::closeContainer);
+        run(p -> { ItemStack box = new ItemStack(Items.SHULKER_BOX); box.set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(java.util.List.of(p.getInventory().getItem(0).copy())));
+            ((net.minecraft.world.Container) p.level().getBlockEntity(new BlockPos(2, Y, 2))).setItem(1, box); });
+        run(open); ctx.waitTicks(3);
+        check("a copy inside a shulker box is removed too", inChest() == 0, inChest());
+        run(ServerPlayer::closeContainer);
+        run(p -> ((net.minecraft.world.Container) p.level().getBlockEntity(new BlockPos(2, Y, 2))).setItem(0, p.getInventory().removeItemNoUpdate(0)));
+        ctx.waitTicks(8); run(open); ctx.waitTicks(3);
+        check("the real one stays in the chest", inChest() == 1 && count(MythicType.DOOM) == 0, on(p -> LastRite.store().state(MythicType.DOOM).lastSeen));
+        run(p -> p.getInventory().setItem(0, ((net.minecraft.world.Container) p.level().getBlockEntity(new BlockPos(2, Y, 2))).removeItemNoUpdate(0)));
+        run(ServerPlayer::closeContainer); ctx.waitTicks(8);
+        check("and can be taken out again", count(MythicType.DOOM) == 1, count(MythicType.DOOM));
+        ench(Enchantments.VANISHING_CURSE, 1); ctx.waitTicks(8);
+        check("Curse of Vanishing cannot delete it", on(p -> Ignis.level(p, p.getMainHandItem(), Enchantments.VANISHING_CURSE)) == 0, "removed");
+    }
+
     private void breeze() {
         arena(MythicType.BREEZE_BLADE);
         Vec3 a = on(ServerPlayer::position);
@@ -195,7 +230,7 @@ public final class GameTest implements FabricClientGameTest {
         double d = on(p -> (double) p.distanceTo(get(p, t)));
         check("Void Pull brings you to the target", d < 5, d + " blocks away");
         arena(MythicType.VOID_FALL);
-        UUID far = mob(EntityType.HUSK, 12, Y, 12, 1000, false);
+        UUID far = mob(EntityType.PIG, 12, Y, 12, 1000, false);
         use(Ability.BLACK_HOLE); ctx.waitTicks(40); shot("black_hole");
         double pulled = on(p -> (double) p.distanceTo(get(p, far)));
         ctx.waitTicks(30);
@@ -307,6 +342,18 @@ public final class GameTest implements FabricClientGameTest {
         UUID k = mob(EntityType.VILLAGER, 0.5, Y, 2.8, 8, true);
         attack(k); ctx.waitTicks(4);
         check("Executor ignores mobs by default", hp(k) > 0, hp(k) + " HP left");
+        config("\"works-on-mobs\": false", "\"works-on-mobs\": true");
+        cmd("lastrite testmode false"); cmd("lastrite setkills war-lord 5");
+        UUID t = mob(EntityType.VILLAGER, 0.5, Y, 2.8, 8, true);
+        run(p -> get(p, k).discard()); run(p -> get(p, t).setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TOTEM_OF_UNDYING)));
+        ctx.waitTicks(35); attack(t); ctx.waitTicks(4);
+        check("a totem beats Executor and saves its cooldown", hp(t) > 0 && on(p -> Abilities.remaining(Ability.EXECUTOR)) == 0, hp(t) + " HP left");
+        run(p -> get(p, t).discard());
+        UUID w = mob(EntityType.VILLAGER, 0.5, Y, 2.8, 8, true);
+        ctx.waitTicks(35); attack(w); ctx.waitTicks(4);
+        check("Executor finishes a target at 2 hearts or less", hp(w) == 0 && on(p -> Abilities.remaining(Ability.EXECUTOR)) > 100, hp(w) + " HP left");
+        config("\"works-on-mobs\": true", "\"works-on-mobs\": false");
+        cmd("lastrite testmode true");
     }
 
     private void doom() {
@@ -323,10 +370,13 @@ public final class GameTest implements FabricClientGameTest {
         use(Ability.DOOM_BEAM); ctx.waitTicks(2); shot("doom_beam");
         check("the beam does exactly 3 hearts through diamond armor", near(100 - hp(a), 6, 0.05), 100 - hp(a));
         use(Ability.HELL_ANSWER); ctx.waitTicks(4);
-        cmd("tp @p 0.5 -60 -4 0 10"); ctx.waitTicks(4); shot("clones");
+        Vec3 c0 = on(p -> p.level().getEntities(com.tensquared.lastrite.Registry.CLONE, x -> true).getFirst().position());
+        cmd("tp @p 0.5 -60 -4 0 10"); ctx.waitTicks(4); shot("clones"); ctx.waitTicks(6);
+        double ran = on(p -> p.level().getEntities(com.tensquared.lastrite.Registry.CLONE, x -> true).getFirst().position().distanceTo(c0));
+        check("clones run about as fast as a sprinting player", ran > 2 && ran < 5, ran * 2 + " blocks per second");
         check("two clones appear", on(p -> p.level().getEntities(com.tensquared.lastrite.Registry.CLONE, x -> true).size()) == 2, on(p -> p.level().getEntities(com.tensquared.lastrite.Registry.CLONE, x -> true).size()));
         run(p -> { for (var e : p.level().getEntities(com.tensquared.lastrite.Registry.CLONE, x -> true)) e.hurtServer(p.level(), p.damageSources().magic(), 1000); });
-        ctx.waitTicks(80);
+        ctx.waitTicks(70);
         check("clones cannot be killed", on(p -> p.level().getEntities(com.tensquared.lastrite.Registry.CLONE, x -> true).size()) == 2, "after 1000 damage");
         check("clones walk over and fight", hp(a) < 90, hp(a));
         ctx.waitTicks(125);
@@ -370,7 +420,7 @@ public final class GameTest implements FabricClientGameTest {
         check("deposit takes only what is needed", on(p -> p.getInventory().countItem(Items.DIAMOND)) == 8, on(p -> p.getInventory().countItem(Items.DIAMOND)) + " diamonds left");
         ctx.runOnClient(mc -> { LastRiteClient.send("start", at("breeze-blade")); mc.setScreen(null); }); ctx.waitTicks(30);
         check("the ritual starts", on(p -> Ritual.data() != null), "running");
-        cmd("summon tnt 1 -60 3 {fuse:1}"); ctx.waitTicks(10);
+        cmd("tp @p 0.5 -60 -16 0 0"); ctx.waitTicks(3); cmd("summon tnt 1 -60 3 {fuse:1}"); ctx.waitTicks(10);
         check("the table survives TNT", on(p -> p.level().getBlockState(new BlockPos(0, Y, 3)).is(Blocks.CRAFTING_TABLE)), "table");
         run(p -> p.setHealth(20));
         cmd("lastrite ritual skip 290"); cmd("tp @p 0.5 -60 -5 0 -5"); ctx.waitTicks(40); shot("ritual_beam");
@@ -394,6 +444,7 @@ public final class GameTest implements FabricClientGameTest {
 
     private void destroying() {
         arena(MythicType.DOOM);
+        cmd("tp @p 0.5 -60 -14 0 0"); ctx.waitTicks(3);
         cmd("summon tnt 0 -60 6 {fuse:60}");
         run(p -> { ItemEntity e = new ItemEntity(p.level(), 0.5, Y, 6.5, p.getInventory().removeItemNoUpdate(0)); e.setPickUpDelay(32767); p.level().addFreshEntity(e); });
         ctx.waitTicks(80); run(p -> p.setHealth(20));

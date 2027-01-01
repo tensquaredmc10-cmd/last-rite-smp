@@ -50,7 +50,7 @@ public final class Doom {
         ServerLevel l = p.level();
         Aim.Hit h = Aim.look(p, Cfg.d(P + "doom-beam.range"), 0.4);
         Fx.sound(l, p.position(), SoundEvents.WARDEN_SONIC_BOOM, 1, 1.5f);
-        Fx.line(p.getEyePosition().subtract(0, 0.25, 0), h.at(), 0.2, x -> Fx.dust(l, x, 0x2BFF55, 1.6, 2, 0.04));
+        Fx.line(p.getEyePosition().subtract(0, 0.35, 0).add(p.getLookAngle().scale(1.5)), h.at(), 0.2, x -> Fx.dust(l, x, 0x2BFF55, 1.6, 2, 0.04));
         if (h.entity() != null) Hurt.pierce(h.entity(), Cfg.d(P + "doom-beam.damage"), p, MythicType.DOOM, "Doom");
         return true;
     }
