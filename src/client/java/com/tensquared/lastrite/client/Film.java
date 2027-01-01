@@ -10,14 +10,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Screenshot;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 
 /** Records the trailer: every weapon up close, then its abilities, used for real in the game. 40 pictures per second. */
 final class Film {
+    private record Moment(float part) implements DeltaTracker {
+        @Override public float getGameTimeDeltaTicks() { return 1; }
+        @Override public float getGameTimeDeltaPartialTick(boolean frozen) { return part; }
+        @Override public float getRealtimeDeltaTicks() { return .5f; }
+    }
+
     private interface Shot { Vec3[] at(double t); }
     private final GameTest g;
     private final ClientGameTestContext ctx;
@@ -42,8 +49,13 @@ final class Film {
             if (i == when) then.run();
             for (int h = 0; h < 2; h++) {
                 Vec3[] c = cam.at((i + h * .5) / ticks);
-                ctx.runOnClient(mc -> FilmCamera.look(c[0], c[1]));
-                ctx.takeScreenshot(TestScreenshotOptions.of(String.format(Locale.ROOT, "f%05d", frame++)).disableCounterPrefix().withTickDelta(h * .5f).withSize(1280, 720).withDestinationDir(dir));
+                float part = h * .5f; Path to = dir.resolve(String.format(Locale.ROOT, "f%05d.png", frame++));
+                ctx.runOnClient(mc -> {
+                    FilmCamera.look(c[0], c[1]);
+                    mc.gameRenderer.render(new Moment(part), true);
+                    // the picture arrives a little later; waiting for it here would let the game run on between frames
+                    Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> { try (image) { image.writeToFile(to); } catch (Exception e) { throw new RuntimeException(e); } });
+                });
             }
             ctx.waitTick();
         }
@@ -68,18 +80,21 @@ final class Film {
 
     void record() {
         try { Files.createDirectories(dir); } catch (Exception e) { throw new RuntimeException(e); }
-        g.cmd("time set 12950"); FilmCamera.on = true;
+        g.cmd("time set 12650"); FilmCamera.on = true;
+        int[] was = ctx.computeOnClient(mc -> new int[]{mc.getWindow().getWidth(), mc.getWindow().getHeight()}); size(1280, 720);
         ctx.runOnClient(mc -> FilmCamera.look(v(.5, -57, -9), v(.5, -58, .5)));
         for (MythicType t : MythicType.values()) scene(t);
-        FilmCamera.on = false;
+        ctx.waitTicks(40); size(was[0], was[1]); FilmCamera.on = false;
         try { Files.write(dir.resolve("cuts.txt"), cuts); } catch (Exception e) { throw new RuntimeException(e); }
     }
+
+    private void size(int w, int h) { ctx.runOnClient(mc -> { mc.getWindow().setWidth(w); mc.getWindow().setHeight(h); mc.getMainRenderTarget().resize(w, h); }); }
 
     private void scene(MythicType t) {
         set(t); g.cmd("tp @p 0.5 -60 -20 0 0"); ctx.waitTicks(4);
         g.run(p -> { PropEntity e = PropEntity.spawn(p.level(), v(.5, -58, .5), Registry.picture(t), 2.2f, t.color); e.spin(5); });
         ctx.waitTicks(6);
-        roll("#" + t.path(), 54, slide(v(1.6, -58.9, -2.6), v(-.5, -57.7, -3.1), v(.5, -57.6, .5), v(.5, -58, .5)));
+        roll("#" + t.path(), 54, slide(v(1.5, -58.7, -2.0), v(-.2, -57.8, -2.45), v(.5, -57.8, .5), v(.5, -58, .5)));
         set(t);
         switch (t) {
             case BREEZE_BLADE -> {
@@ -124,9 +139,9 @@ final class Film {
                 set(t);
                 roll("Doomsday", 44, orbit(160, 205, 7, 15, 1.5, 4, 3.5, 0), 4, () -> use(Ability.DOOMSDAY));
                 g.cmd("lastrite doomsday skip 60"); ctx.waitTicks(40);
-                roll("", 64, slide(v(-6, -58, -32), v(7, -57, -36), v(.5, -20, 0), v(.5, 2, 0)));
+                roll("", 64, slide(v(-8, -58, -26), v(7, -57.5, -30), v(.5, -14, 0), v(.5, 4, 0)));
                 g.cmd("lastrite doomsday skip 117"); 
-                roll("", 104, slide(v(8, -55, -46), v(-4, -52, -44), v(.5, -18, 0), v(.5, -50, 0)));
+                roll("", 110, t2 -> new Vec3[]{v(8 - 12 * t2, -55 + 3 * t2, -46), v(.5, Math.max(-46, 2 - 50 * Math.pow(t2 * 1.75, 2)), 0)});
             }
         }
     }

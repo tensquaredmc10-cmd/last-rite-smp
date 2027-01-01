@@ -1,3 +1,0 @@
-net.fabricmc.fabric.impl.client.gametest.context.ClientGameTestContextImpl
-net.fabricmc.fabric.impl.client.gametest.screenshot.TestScreenshotCommonOptionsImpl
-net.fabricmc.fabric.impl.client.gametest.util.WindowHooks

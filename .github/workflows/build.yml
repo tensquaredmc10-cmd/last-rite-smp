@@ -22,8 +22,8 @@ jobs:
       - name: API names for reference
         if: always() && hashFiles('tools/api-classes.txt') != ''
         run: |
-          [ -f tools/api-code.txt ] && JAVAP=-c; CP=$(./gradlew -q printClasspath | tail -1)
-          while read -r c; do [ -n "$c" ] && { echo "=== $c"; javap -p ${JAVAP:-} -cp "$CP" "$c" 2>&1; }; done < tools/api-classes.txt > out/api.txt || true
+          CP=$(./gradlew -q printClasspath | tail -1)
+          while read -r c; do [ -n "$c" ] && { echo "=== $c"; javap -p -cp "$CP" "$c" 2>&1; }; done < tools/api-classes.txt > out/api.txt || true
       - name: Play test of the finished jar in a real game window
         if: success() && hashFiles('tools/api-classes.txt') == ''
         env: { LIBGL_ALWAYS_SOFTWARE: "1" }
