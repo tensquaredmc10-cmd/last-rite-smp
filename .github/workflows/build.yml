@@ -1,42 +1,52 @@
 name: Build
 on:
-  push:
-    branches: [main]
+  push: { branches: [main] }
   pull_request:
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      # Loom needs Java 25 to run Gradle. The mod itself is compiled for Java 21.
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.14.3" }
-      - name: Build and test
+      - name: Build and unit tests
         id: build
         run: |
-          mkdir -p out
-          set -o pipefail
-          gradle build --no-daemon --console=plain 2>&1 | tee out/build.log
-      - name: API signatures for reference
-        if: always()
+          mkdir -p out; set -o pipefail
+          ./gradlew build 2>&1 | tee out/build.log
+      - name: API names for reference
+        if: always() && hashFiles('tools/api-classes.txt') != ''
         run: |
-          if [ -f tools/api-classes.txt ]; then
-            CP=$(gradle -q printClasspath --no-daemon | tail -1)
-            while read -r c; do [ -n "$c" ] && { echo "=== $c"; javap -cp "$CP" "$c" 2>&1; }; done < tools/api-classes.txt > out/api.txt
-          fi
-      - name: Upload jar
-        if: success()
-        uses: actions/upload-artifact@v4
-        with: { name: LastRiteSMP, path: build/libs/*.jar }
+          CP=$(./gradlew -q printClasspath | tail -1)
+          while read -r c; do [ -n "$c" ] && { echo "=== $c"; javap -protected -cp "$CP" "$c" 2>&1; }; done < tools/api-classes.txt > out/api.txt || true
+      - name: Play test in a real game window
+        if: success() && hashFiles('src/client/java/**/GameTest.java') != ''
+        env: { LIBGL_ALWAYS_SOFTWARE: "1" }
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri >/dev/null
+          for attempt in 1 2; do
+            rm -rf build/clientgametest; mkdir -p build/clientgametest
+            timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientgametest > out/client.log 2>&1 || true
+            [ -f build/clientgametest/result.txt ] && break
+            echo "attempt $attempt did not finish"
+          done
+          cp build/clientgametest/result.txt out/ 2>/dev/null || true
+          cp build/clientgametest/screenshots/*.png out/ 2>/dev/null || true
+          grep -q "RESULT=OK" out/result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: last-rite-smp, path: build/libs/*.jar, if-no-files-found: ignore }
       - name: Publish result branch
         if: always() && github.event_name != 'pull_request'
         run: |
-          echo "${{ steps.build.outcome }} ${{ github.sha }}" > out/status.txt
+          echo "${{ job.status }} ${{ github.sha }}" > out/status.txt
           cp build/libs/*.jar out/ 2>/dev/null || true
+          rm -f out/*-sources.jar
           cd out && git init -q -b ci-results
           git config user.name github-actions && git config user.email actions@github.com
           git add -A && git commit -qm "Result for ${{ github.sha }}"

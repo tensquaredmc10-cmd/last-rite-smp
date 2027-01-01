@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "lastrite",
+  "version": "${version}",
+  "name": "Last Rite SMP",
+  "description": "Six one-of-a-kind mythic weapons, forged in rituals everyone can raid.",
+  "authors": ["tensquaredmc10"],
+  "contact": { "sources": "https://github.com/tensquaredmc10-cmd/last-rite-smp" },
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.tensquared.lastrite.LastRite"],
+    "client": ["com.tensquared.lastrite.client.LastRiteClient"]
+  },
+  "depends": { "fabricloader": ">=0.17.0", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
+}
