@@ -6,7 +6,9 @@ M.texture('steel', 64); M.texture('edge', 64); M.texture('royal', 64); M.texture
 STEEL = ['0b0e10', '141a1c', '1f282a', '2d393a', '3e4d4c', '556763', '748a83']; EDGE = ['40504e', '5c706b', '7d958d', 'a3bbb0', 'cfe3d8', 'f2fff8']
 GOLD = ['241c0d', '3f3216', '5f4d20', '85702e', 'ad9543', 'd6c06a', 'f5e9a8']; GREEN = ['06401c', '0b7a34', '16b850', '3bf07a', '97ffb6', 'eafff0']; CLOTH = ['0c1210', '14211b', '1f332a', '2e4a3c']
 steel = metal(STEEL, .4, .2, .3, .2); dark = metal(STEEL, .22, .18, .28); edge = metal(EDGE, .6, .22, .16, .2); gold = metal(GOLD, .48, .2, .3); grip = wrap(CLOTH, 5)
-glow = flow(GREEN, 15, .2, .7); stone = gem(GREEN); crack = cracks(GREEN, .62, .035, 11)
+glow = flow(GREEN, 15, .2, .7); stone = gem(GREEN); leak = cracks(GREEN, .62, .03, 11)
+def crack(pos, **k):  # only beside the rune channel, so the runes stay easy to read
+    return leak(pos=pos, **k) if 1.5 < abs(pos[0] - 8) else [0, 0, 0, 0]
 # ---- blade: wide shoulders, a narrow waist, then a long swelling point ----
 Y0, H = 5.5, 2.0; WID = [5, 5.5, 5, 4.5, 4.2, 4.2, 4.5, 5, 5.2, 4.6, 3.6, 2.4]
 for k, w in enumerate(WID):

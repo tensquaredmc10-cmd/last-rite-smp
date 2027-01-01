@@ -133,7 +133,7 @@ public final class GameTest implements FabricClientGameTest {
                 ctx.waitTicks(12); shot(n + new String[]{"worn_front", "worn_side", "worn_angle"}[i]); cmd("kill @e[type=!player]"); ctx.waitTicks(25);
             }
             run(p -> p.getInventory().setSelectedSlot(0)); ctx.runOnClient(mc -> { mc.options.hideGui = false; mc.gui.getChat().clearMessages(true); mc.player.getInventory().setSelectedSlot(0); });
-            ctx.waitTicks(20); shot(n + "first_person");
+            ctx.waitTicks(50); shot(n + "first_person");
             if (t == MythicType.IGNIS) {  // every drawing stage, from the player's eyes and from the front
                 cmd("give @p arrow 8"); ctx.waitTicks(5);
                 for (var cam : new net.minecraft.client.CameraType[]{net.minecraft.client.CameraType.FIRST_PERSON, net.minecraft.client.CameraType.THIRD_PERSON_FRONT}) {
@@ -145,7 +145,7 @@ public final class GameTest implements FabricClientGameTest {
             ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK)); ctx.waitTicks(8); shot(n + "third_person_back");
             ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT)); ctx.waitTicks(8); shot(n + "third_person_front");
             run(p -> { p.setItemSlot(EquipmentSlot.OFFHAND, p.getMainHandItem().copy()); p.getInventory().setItem(0, ItemStack.EMPTY); });
-            ctx.waitTicks(20); shot(n + "offhand_third_person");
+            ctx.waitTicks(40); shot(n + "offhand_third_person");
             ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON)); ctx.waitTicks(8); shot(n + "offhand_first_person");
             ctx.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player))); ctx.waitTicks(5); shot(n + "inventory"); ctx.runOnClient(mc -> mc.setScreen(null));
             run(p -> { ItemEntity e = new ItemEntity(p.level(), 0.5, Y, 3, p.getOffhandItem().copy(), 0, 0, 0); e.setPickUpDelay(32767); p.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY); p.level().addFreshEntity(e); });

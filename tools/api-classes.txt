@@ -1,0 +1,4 @@
+net.minecraft.client.Camera
+net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions
+net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotCommonOptions
+net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
